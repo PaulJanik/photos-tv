@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId = "com.jjmluz.photostv"
-        // Google TV Streamer ships Android TV 14 (API 34).
+        // Minimum supported Android version is Android 11 (API 30).
         minSdk = 30
         targetSdk = 37
         versionCode = rootProject.extra["appVersionCode"] as Int
@@ -64,7 +64,7 @@ android {
     }
 
     androidResources {
-        // English, Portuguese, Spanish, French and German, so Android lists them in the app's
+        // English, Portuguese, Spanish, French and German, so Android lists them in the
         // language settings (res/resources.properties names the default, English).
         generateLocaleConfig = true
     }
