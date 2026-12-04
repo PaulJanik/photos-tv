@@ -1,3 +1,4 @@
+
 name: CI
 
 on:
@@ -31,6 +32,13 @@ jobs:
         run: ./gradlew testDebugUnitTest
       - name: Build debug APKs
         run: ./gradlew assembleDebug
+      - name: Upload debug APKs
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: photos-tv-debug-apks
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
