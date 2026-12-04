@@ -16,7 +16,7 @@ android {
     defaultConfig {
         applicationId = "com.jjmluz.photostv"
         // Google TV Streamer ships Android TV 14 (API 34).
-        minSdk = 34
+        minSdk = 30
         targetSdk = 37
         versionCode = rootProject.extra["appVersionCode"] as Int
         versionName = rootProject.extra["appVersionName"] as String
