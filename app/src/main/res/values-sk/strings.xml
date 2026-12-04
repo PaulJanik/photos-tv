@@ -1,0 +1,98 @@
+
+<resources>
+    <string name="app_name">Fotky</string>
+
+    <!-- Tabs -->
+    <string name="tab_photos">Fotky</string>
+    <string name="tab_albums">Albumy</string>
+    <string name="tab_people">Ľudia</string>
+
+    <!-- Sign-in -->
+    <string name="sign_in">Prihlásiť sa</string>
+    <string name="add_account">Pridať ďalší účet</string>
+    <string name="sign_in_step_phone">V telefóne otvorte aplikáciu Photos TV a naskenujte tento kód.</string>
+    <string name="sign_in_step_account">Prihláste sa do svojho účtu Google. Televízor má vlastnú reláciu a automaticky ju obnovuje.</string>
+    <string name="sign_in_no_network">Televízor nie je pripojený k sieti.</string>
+    <string name="sign_in_waiting">Čaká sa na telefón…</string>
+    <string name="sign_in_waiting_cancel">Čaká sa na telefón… Stlačením tlačidla Späť zrušíte akciu.</string>
+    <string name="sign_in_qr">QR kód na spárovanie</string>
+
+    <!-- Account -->
+    <string name="sign_out">Odhlásiť sa</string>
+    <string name="google_account">Účet Google</string>
+
+    <!-- Errors and empty pages -->
+    <string name="auth_failed">Nepodarilo sa pripojiť k službe Fotky Google</string>
+    <string name="auth_failed_back">Stlačením tlačidla Späť sa znova prihláste.</string>
+    <string name="retry">Skúsiť znova</string>
+    <string name="session_expired">Platnosť relácie vypršala</string>
+    <string name="session_expired_message">Znova sa prihláste do služby Fotky Google.</string>
+    <string name="load_failed">Nepodarilo sa načítať obsah</string>
+    <string name="photos_empty">Zatiaľ tu nič nie je</string>
+    <string name="photos_empty_message">Tu sa zobrazia fotografie a videá z vašej zálohy.</string>
+    <string name="albums_empty">Žiadne albumy</string>
+    <string name="albums_empty_message">Tu sa zobrazia albumy vytvorené v službe Fotky Google.</string>
+    <string name="album_untitled">Bez názvu</string>
+    <string name="people_empty">Žiadne osoby</string>
+    <string name="people_empty_message">Tu sa zobrazia osoby a domáce zvieratá rozpoznané službou Fotky Google.</string>
+    <string name="person_unnamed">Bez mena</string>
+    <plurals name="item_count">
+        <item quantity="one">%d položka</item>
+        <item quantity="few">%d položky</item>
+        <item quantity="other">%d položiek</item>
+    </plurals>
+
+    <!-- Timeline -->
+    <string name="today">Dnes</string>
+    <string name="yesterday">Včera</string>
+
+    <!-- Viewer -->
+    <string name="play">Prehrať</string>
+    <string name="video_paused">Pozastavené</string>
+    <string name="video_playing">Prehráva sa</string>
+    <string name="video_unplayable">Toto video sa nedá prehrať</string>
+
+    <!-- Slideshow -->
+    <string name="slideshow">Prezentácia</string>
+    <string name="slideshow_start">Spustiť prezentáciu</string>
+    <string name="slideshow_resume">Pokračovať v prezentácii</string>
+    <string name="slideshow_from_here">Od tejto fotografie</string>
+    <string name="slideshow_pick_photo">Vybrať fotografiu: videá budú vynechané</string>
+    <string name="slideshow_duration">Čas zobrazenia každej fotografie</string>
+    <plurals name="slideshow_seconds">
+        <item quantity="one">%d sekunda</item>
+        <item quantity="few">%d sekundy</item>
+        <item quantity="other">%d sekúnd</item>
+    </plurals>
+    <string name="slideshow_mode">Režim</string>
+    <string name="slideshow_music">Hudba na pozadí</string>
+    <string name="slideshow_music_needs_key">Vyžaduje kľúč Jamendo</string>
+    <string name="slideshow_status">Prezentácia · %d s na fotografiu</string>
+    <string name="slideshow_paused">Prezentácia pozastavená</string>
+    <string name="music_load_failed">Nepodarilo sa načítať hudbu</string>
+
+    <string name="mode_static">Statický</string>
+    <string name="mode_static_detail">Jedna fotografia naraz, bez pohybu</string>
+    <string name="mode_dynamic">Dynamický</string>
+    <string name="mode_dynamic_detail">Plynulé prechody a pomalé približovanie každej fotografie</string>
+
+    <string name="music_off">Vypnutá</string>
+    <string name="music_off_detail">Hudba prehrávaná v inej aplikácii bude pokračovať</string>
+    <string name="music_calm">Pokojná</string>
+    <string name="music_calm_detail">Jemná inštrumentálna hudba</string>
+    <string name="music_happy">Živá</string>
+    <string name="music_happy_detail">Živá inštrumentálna hudba</string>
+
+    <!-- Remote keys and what they do -->
+    <string name="key_back">Späť</string>
+    <string name="key_ok_held">Podržte tlačidlo OK</string>
+    <string name="hint_pause">pozastaviť</string>
+    <string name="hint_end">ukončiť</string>
+    <string name="hint_resume">pokračovať</string>
+    <string name="hint_prev_next">predchádzajúca / nasledujúca fotografia</string>
+    <string name="hint_options">možnosti</string>
+
+    <!-- The permission the family's TV games ask for (GameProvider) -->
+    <string name="games_permission_label">zobrazovať osoby a fotografie vo vašich Fotkách Google</string>
+    <string name="games_permission_description">zobrazovať osoby vo vašich Fotkách Google, ich fotografie a miesta, kde boli zhotovené</string>
+</resources>
