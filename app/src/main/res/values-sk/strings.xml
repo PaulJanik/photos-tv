@@ -39,6 +39,7 @@
     <plurals name="item_count">
         <item quantity="one">%d položka</item>
         <item quantity="few">%d položky</item>
+        <item quantity="many">%d položiek</item>
         <item quantity="other">%d položiek</item>
     </plurals>
 
@@ -62,6 +63,7 @@
     <plurals name="slideshow_seconds">
         <item quantity="one">%d sekunda</item>
         <item quantity="few">%d sekundy</item>
+        <item quantity="many">%d sekúnd</item>
         <item quantity="other">%d sekúnd</item>
     </plurals>
     <string name="slideshow_mode">Režim</string>
