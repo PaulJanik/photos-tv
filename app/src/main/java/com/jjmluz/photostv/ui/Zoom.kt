@@ -1,3 +1,4 @@
+
 package com.jjmluz.photostv.ui
 
 import android.content.Context
@@ -262,7 +263,7 @@ private suspend fun openZoomSource(context: Context, url: String): ZoomSource? =
         loader.execute(request)
         cache.openSnapshot(url)
     } ?: return@withContext null
-    val decoder = runCatching { BitmapRegionDecoder.newInstance(snapshot.data.toFile().path) }
+    val decoder = runCatching { snapshot.data.toFile().inputStream().use { BitmapRegionDecoder.newInstance(it, false) } }
         .onFailure { Log.w(TAG, "Zoom: can't read the original: $it") }
         .getOrNull()
     if (decoder == null) {
