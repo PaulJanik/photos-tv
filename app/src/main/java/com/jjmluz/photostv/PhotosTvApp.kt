@@ -1,3 +1,4 @@
+
 package com.jjmluz.photostv
 
 import android.app.Application
@@ -35,11 +36,11 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
 /** The languages the app is translated into (its `res/values-*` folders); English is the default. */
-private val Translated = setOf("en", "pt", "es", "fr", "de")
+private val Translated = setOf("en", "pt", "es", "fr", "de", "sk")
 
 /**
- * The app's language: the first of the TV's languages it's translated into, or English. Dates,
- * month names, the video player's controls and Google's place names all follow it.
+ * The app's language: the first of the TV's languages it's translated into, or English.
+ * Dates, month names, the video player's controls and Google's place names all follow it.
  */
 var AppLocale: Locale = Locale.ENGLISH
     private set
