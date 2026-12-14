@@ -373,15 +373,21 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
         }.filterNotNull().collect { surface.drawLayers(it) }
     }
 
-    // Client ID is editable while this screen is open. Debounce typing, then restart
-    // the selected music so a newly entered Jamendo key takes effect immediately.
+    // Client ID is editable while this screen is open. Track its last value so changing
+    // the key cancels an old request and retries once the user finishes typing.
+    var observedJamendoClientId by remember { mutableStateOf(context.app.jamendo.clientId) }
     LaunchedEffect(slideshow, paused, settings.music, context.app.jamendo.clientId) {
-        if (slideshow && !paused && settings.music.tag != null && context.app.jamendo.available) {
-            delay(600)
-        }
+        val currentClientId = context.app.jamendo.clientId
+        val clientIdChanged = currentClientId != observedJamendoClientId
+        observedJamendoClientId = currentClientId
         when {
             !slideshow -> music.stop()
             paused -> music.pause()
+            clientIdChanged -> {
+                music.stop()
+                if (settings.music.tag != null && context.app.jamendo.available) delay(600)
+                music.play(settings.music)
+            }
             else -> music.play(settings.music)
         }
     }
