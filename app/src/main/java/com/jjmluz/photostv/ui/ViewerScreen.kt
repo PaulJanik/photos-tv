@@ -189,18 +189,25 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
         return true
     }
 
-    /** The nearest photo past [from] in the direction of [delta], skipping videos. */
+    /** The nearest loaded photo past [from], skipping videos. */
     fun photoIndex(from: Int, delta: Int): Int? {
+        val currentItems = viewer.grid.feed.state.value.items
         var i = from + delta
-        while (i in items.indices) {
-            if (!items[i].isVideo) return i
+        while (i in currentItems.indices) {
+            if (!currentItems[i].isVideo) return i
             i += delta
         }
         return null
     }
 
-    /** The photo after [from] in a slideshow, wrapping around at the end of what has loaded so far. */
-    fun photoAfter(from: Int) = photoIndex(from, 1) ?: photoIndex(-1, 1)
+    /**
+     * The next photo, wrapping only after the feed confirms the actual end of this source.
+     * A missing next item before that point means another page must be loaded first.
+     */
+    fun photoAfter(from: Int): Int? {
+        val feedState = viewer.grid.feed.state.value
+        return photoIndex(from, 1) ?: if (feedState.endReached) photoIndex(-1, 1) else null
+    }
 
     /**
      * Waits until [photo] can go on screen: in 4K, or at 1080p once 4K has taken [FULL_RES_WAIT_MS].
@@ -308,8 +315,20 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
         if (!slideshow || paused || menu) return@LaunchedEffect
         progress.animateTo(1f, tween(settings.seconds * 1_000, easing = LinearEasing))
         var next = photoAfter(index)
-        while (next != null && next != index && !awaitReady(items[next])) next = photoAfter(next)
-        next?.let { index = it }
+        // Do not wrap at the end of a loaded page: keep paging until a photo is found or
+        // the source reports its real end. loadMoreAndAwait also skips empty/overlapping pages.
+        while (next == null) {
+            val beforeCount = viewer.grid.feed.state.value.items.size
+            val loaded = viewer.grid.feed.loadMoreAndAwait()
+            if (loaded.items.size == beforeCount && (loaded.endReached || loaded.error != null)) break
+            next = photoAfter(index)
+        }
+        while (next != null && next != index) {
+            val candidate = viewer.grid.feed.state.value.items.getOrNull(next) ?: break
+            if (awaitReady(candidate)) break
+            next = photoAfter(next)
+        }
+        next?.takeIf { it != index }?.let { index = it }
     }
 
     // The dynamic slideshow dissolves to each new photo, or cuts to it while paused, once it can
