@@ -54,6 +54,7 @@
     <!-- Diaporama -->
     <string name="slideshow">Diaporama</string>
     <string name="slideshow_start">Lancer le diaporama</string>
+    <string name="slideshow_start_source">Lancer le diaporama</string>
     <string name="slideshow_resume">Reprendre le diaporama</string>
     <string name="slideshow_from_here">À partir de cette photo</string>
     <string name="slideshow_pick_photo">Choisissez une photo : les vidéos sont exclues</string>
