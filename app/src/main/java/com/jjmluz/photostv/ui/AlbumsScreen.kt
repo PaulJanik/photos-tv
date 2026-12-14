@@ -37,7 +37,7 @@ import com.jjmluz.photostv.R
 import com.jjmluz.photostv.data.Album
 
 @Composable
-fun AlbumsTab(vm: MainViewModel) {
+fun AlbumsTab(vm: MainViewModel, onReturnToTop: () -> Unit) {
     val open = vm.openAlbum
     if (open != null) {
         MediaGridView(
@@ -45,6 +45,7 @@ fun AlbumsTab(vm: MainViewModel) {
             onOpen = { vm.openViewer(open.grid, it) },
             onStartSlideshow = { vm.startSlideshow(open.grid, it) },
             onSignIn = vm::signOut,
+            onReturnToTop = onReturnToTop,
             groupByDay = false,
             title = {
                 ScreenTitle(

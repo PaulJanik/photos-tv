@@ -94,6 +94,7 @@ fun MediaGridView(
     onOpen: (index: Int) -> Unit,
     onStartSlideshow: (index: Int) -> Unit,
     onSignIn: () -> Unit,
+    onReturnToTop: () -> Unit = {},
     groupByDay: Boolean,
     modifier: Modifier = Modifier,
     endPadding: Dp = 48.dp,
@@ -109,6 +110,7 @@ fun MediaGridView(
     val sizes = rememberViewerSizes()
     var slideshowIndex by remember(grid) { mutableStateOf<Int?>(null) }
     var swallowLongOkRelease by remember(grid) { mutableStateOf(false) }
+    var longNavigationKey by remember(grid) { mutableStateOf<Key?>(null) }
     val slideshowFocus = remember { FocusRequester() }
 
     LaunchedEffect(slideshowIndex) {
@@ -184,7 +186,57 @@ fun MediaGridView(
     LazyVerticalGrid(
         columns = GridCells.Fixed(COLUMNS),
         state = grid.gridState,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                val key = event.key
+                val isSupported = key == Key.DirectionUp || key == Key.DirectionDown || key == Key.DirectionLeft
+                if (!isSupported) return@onPreviewKeyEvent false
+
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    longNavigationKey = null
+                    return@onPreviewKeyEvent false
+                }
+
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0) {
+                    when (key) {
+                        Key.DirectionLeft -> {
+                            if (longNavigationKey != Key.DirectionLeft) {
+                                longNavigationKey = Key.DirectionLeft
+                                onReturnToTop()
+                            }
+                            true
+                        }
+                        Key.DirectionUp, Key.DirectionDown -> {
+                            longNavigationKey = key
+                            val repeat = event.nativeKeyEvent.repeatCount
+                            val jump = when {
+                                repeat < 4 -> COLUMNS * 3
+                                repeat < 8 -> COLUMNS * 8
+                                else -> COLUMNS * 16
+                            }
+                            val current = (grid.gridState.firstVisibleItemIndex - offset).coerceAtLeast(0)
+                            val delta = if (key == Key.DirectionUp) -jump else jump
+                            val requested = (current + delta).coerceIn(0, entries.lastIndex)
+                            val target = if (key == Key.DirectionUp) {
+                                (requested downTo 0).firstOrNull { entries[it] is Entry.Tile }
+                            } else {
+                                (requested until entries.size).firstOrNull { entries[it] is Entry.Tile }
+                            }
+                            if (target != null) {
+                                grid.restoreKey = (entries[target] as Entry.Tile).item.key
+                            }
+                            true
+                        }
+                        else -> false
+                    }
+                } else if (event.type == KeyEventType.KeyUp && longNavigationKey == key) {
+                    longNavigationKey = null
+                    true
+                } else {
+                    false
+                }
+            },
         contentPadding = PaddingValues(start = PageStartPadding, end = endPadding, top = 24.dp, bottom = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),

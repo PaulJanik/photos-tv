@@ -40,7 +40,7 @@ import com.jjmluz.photostv.R
 import com.jjmluz.photostv.data.Person
 
 @Composable
-fun PeopleTab(vm: MainViewModel) {
+fun PeopleTab(vm: MainViewModel, onReturnToTop: () -> Unit) {
     val open = vm.openPerson
     if (open != null) {
         MediaGridView(
@@ -48,6 +48,7 @@ fun PeopleTab(vm: MainViewModel) {
             onOpen = { vm.openViewer(open.grid, it) },
             onStartSlideshow = { vm.startSlideshow(open.grid, it) },
             onSignIn = vm::signOut,
+            onReturnToTop = onReturnToTop,
             groupByDay = true,
             title = {
                 ScreenTitle(

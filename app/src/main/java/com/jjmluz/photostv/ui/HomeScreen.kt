@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +48,7 @@ import com.jjmluz.photostv.MainViewModel
 import com.jjmluz.photostv.R
 import com.jjmluz.photostv.Tab
 import java.time.YearMonth
+import kotlinx.coroutines.launch
 
 /** Left margin shared by the tab row and the pages below it. */
 val PageStartPadding = 48.dp
@@ -64,6 +66,8 @@ fun HomeScreen(vm: MainViewModel) {
     Column(Modifier.fillMaxSize()) {
         val selected = Tabs.indexOfFirst { it.tab == vm.tab }
         val requesters = remember { Tabs.map { FocusRequester() } }
+        val scope = rememberCoroutineScope()
+        val returnToTop = { scope.launch { requesters[selected].requestFocusSafely() } }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -136,9 +140,9 @@ fun HomeScreen(vm: MainViewModel) {
             val saveable = rememberSaveableStateHolder()
             saveable.SaveableStateProvider(vm.tab) {
                 when (vm.tab) {
-                    Tab.Photos -> PhotosTab(vm)
-                    Tab.Albums -> AlbumsTab(vm)
-                    Tab.People -> PeopleTab(vm)
+                    Tab.Photos -> PhotosTab(vm, returnToTop)
+                    Tab.Albums -> AlbumsTab(vm, returnToTop)
+                    Tab.People -> PeopleTab(vm, returnToTop)
                 }
             }
         }
@@ -146,7 +150,7 @@ fun HomeScreen(vm: MainViewModel) {
 }
 
 @Composable
-private fun PhotosTab(vm: MainViewModel) {
+private fun PhotosTab(vm: MainViewModel, onReturnToTop: () -> Unit) {
     val yearPage = vm.yearPage
     if (yearPage != null) {
         MediaGridView(
@@ -154,6 +158,7 @@ private fun PhotosTab(vm: MainViewModel) {
             onOpen = { vm.openViewer(yearPage.grid, it) },
             onStartSlideshow = { vm.startSlideshow(yearPage.grid, it) },
             onSignIn = vm::signOut,
+            onReturnToTop = onReturnToTop,
             groupByDay = true,
             title = {
                 ScreenTitle(
