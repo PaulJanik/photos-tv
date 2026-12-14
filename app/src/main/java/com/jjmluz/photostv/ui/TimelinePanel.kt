@@ -76,6 +76,7 @@ fun TimelinePanel(
     months: List<YearMonth>,
     current: YearMonth?,
     onPick: (YearMonth) -> Unit,
+    onPickYear: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -212,7 +213,7 @@ fun TimelinePanel(
                             year = year,
                             // Highlight the year of the month being chosen while in the months column.
                             selected = !inYears && (focusedMonth ?: anchor)?.year == year,
-                            onClick = { months.firstOrNull { it.year == year }?.let(onPick) },
+                            onClick = { onPickYear(year) },
                             modifier = Modifier
                                 .focusRequester(yearRequesters.getValue(year))
                                 .onFocusChanged { f -> if (f.hasFocus) focusedYear = year },
