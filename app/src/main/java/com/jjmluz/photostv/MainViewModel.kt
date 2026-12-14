@@ -54,7 +54,7 @@ class PersonPage(val person: Person, val grid: MediaGrid) {
 
 class YearPage(val year: Int, val grid: MediaGrid)
 
-class Viewer(val grid: MediaGrid, val startIndex: Int)
+class Viewer(val grid: MediaGrid, val startIndex: Int, val autoStartSlideshow: Boolean = false)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as PhotosTvApp
@@ -307,6 +307,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openViewer(grid: MediaGrid, index: Int) {
         viewer = Viewer(grid, index)
+    }
+
+    /** Starts the common viewer on the first photo in the selected source, skipping videos/pages. */
+    fun startSlideshow(grid: MediaGrid) {
+        viewModelScope.launch {
+            var state = grid.feed.state.value
+            while (state.items.none { !it.isVideo } && !state.endReached && state.error == null) {
+                state = grid.feed.loadMoreAndAwait()
+            }
+            val firstPhoto = state.items.indexOfFirst { !it.isVideo }
+            if (firstPhoto >= 0) viewer = Viewer(grid, firstPhoto, autoStartSlideshow = true)
+        }
     }
 
     /** Where [item] was taken, if Google Photos knows; looked up once per item. */
