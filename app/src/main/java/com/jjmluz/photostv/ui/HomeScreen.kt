@@ -154,7 +154,13 @@ private fun PhotosTab(vm: MainViewModel) {
             onOpen = { vm.openViewer(yearPage.grid, it) },
             onSignIn = vm::signOut,
             groupByDay = true,
-            title = { ScreenTitle(yearPage.year.toString()) },
+            title = {
+                ScreenTitle(
+                    yearPage.year.toString(),
+                    actionLabel = stringResource(R.string.slideshow_start_source),
+                    onAction = { vm.startSlideshow(yearPage.grid) },
+                )
+            },
         )
         return
     }
