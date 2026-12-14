@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.YearMonth
+import java.time.format.TextStyle
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -288,7 +289,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }),
         )
-        yearPage = YearPage(month.year, grid, month.toString())
+        yearPage = YearPage(month.year, grid, "${month.month.getDisplayName(TextStyle.FULL_STANDALONE, AppLocale).replaceFirstChar { it.titlecase(AppLocale) }} ${month.year}")
         grid.feed.loadMore()
     }
 
