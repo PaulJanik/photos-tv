@@ -54,6 +54,7 @@
     <!-- Presentación -->
     <string name="slideshow">Presentación</string>
     <string name="slideshow_start">Iniciar presentación</string>
+    <string name="slideshow_start_source">Iniciar presentación</string>
     <string name="slideshow_resume">Continuar presentación</string>
     <string name="slideshow_from_here">Desde esta foto</string>
     <string name="slideshow_pick_photo">Elige una foto: los vídeos se omiten</string>
