@@ -208,7 +208,14 @@ fun MediaGridView(
 
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0) {
                     when (key) {
-                        Key.DirectionLeft -> false
+                        Key.DirectionLeft -> {
+                            val pressedAt = leftPressedAt
+                            if (pressedAt != 0L && SystemClock.uptimeMillis() - pressedAt >= LONG_LEFT_PRESS_MS) {
+                                leftPressedAt = 0L
+                                onReturnToTop()
+                                true
+                            } else false
+                        }
                         Key.DirectionUp, Key.DirectionDown -> {
                             longNavigationKey = key
                             val repeat = event.nativeKeyEvent.repeatCount
