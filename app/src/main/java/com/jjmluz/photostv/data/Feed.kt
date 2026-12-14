@@ -68,6 +68,8 @@ class Feed<T>(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A failed request may be retried with the same token; it was not consumed.
+                if (requestedToken != null) seenPageTokens.remove(requestedToken)
                 Log.w("PhotosTV", "Feed page failed", e)
                 _state.update { it.copy(loading = false, error = e) }
             }
