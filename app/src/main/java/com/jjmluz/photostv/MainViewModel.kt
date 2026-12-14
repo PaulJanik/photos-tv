@@ -257,40 +257,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Opens a year-filtered timeline without disturbing the main library feed or its scroll position.
-     * The UTC timestamp is fixed for every page token; filtering uses each photo's local capture year.
+     * Uses the year as a starting point in the continuous main timeline, not as a filter.
+     * The user can keep browsing into newer and older photos after the jump.
      */
     fun openYear(year: Int) {
-        val range = YearRange(year)
-        val grid = MediaGrid(
-            Feed(viewModelScope, MediaItem::key, fetch = { pageId ->
-                val page = api.timelineAtPage(range.upperTimestamp, pageId)
-                val passedLowerBound = page.items.any(range::isBeforeRange)
-                com.jjmluz.photostv.data.Page(
-                    items = page.items.filter(range::contains),
-                    nextPageId = if (passedLowerBound) null else page.nextPageId,
-                )
-            }),
-        )
-        yearPage = YearPage(year, grid)
-        grid.feed.loadMore()
+        val endOfYear = java.time.LocalDate.of(year + 1, 1, 1)
+            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
+        photos.feed.jumpTo(endOfYear) { items ->
+            photos.restoreKey = items.firstOrNull {
+                it.localDateTime.year == year
+            }?.key ?: items.firstOrNull()?.key
+        }
     }
 
-    /** Opens a month-filtered timeline without disturbing the main library feed. */
+    /**
+     * Uses the month as a starting point in the continuous main timeline, not as a filter.
+     * Paging can then continue freely across month and year boundaries in either direction.
+     */
     fun openMonth(month: YearMonth) {
-        val range = MonthRange(month)
-        val grid = MediaGrid(
-            Feed(viewModelScope, MediaItem::key, fetch = { pageId ->
-                val page = api.timelineAtPage(range.upperTimestamp, pageId)
-                val passedLowerBound = page.items.any(range::isBeforeRange)
-                com.jjmluz.photostv.data.Page(
-                    items = page.items.filter(range::contains),
-                    nextPageId = if (passedLowerBound) null else page.nextPageId,
-                )
-            }),
-        )
-        yearPage = YearPage(month.year, grid, "${month.month.getDisplayName(TextStyle.FULL_STANDALONE, AppLocale).replaceFirstChar { it.titlecase(AppLocale) }} ${month.year}")
-        grid.feed.loadMore()
+        val monthEnd = month.plusMonths(1).atDay(1)
+            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
+        photos.feed.jumpTo(monthEnd) { items ->
+            photos.restoreKey = items.firstOrNull {
+                YearMonth.from(it.localDateTime) == month
+            }?.key ?: items.firstOrNull()?.key
+        }
     }
 
     /** Moves the Fotos grid to the newest photo of [month], loading from there if needed. */
