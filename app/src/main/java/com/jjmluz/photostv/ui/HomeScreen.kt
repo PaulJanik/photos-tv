@@ -147,6 +147,18 @@ fun HomeScreen(vm: MainViewModel) {
 
 @Composable
 private fun PhotosTab(vm: MainViewModel) {
+    val yearPage = vm.yearPage
+    if (yearPage != null) {
+        MediaGridView(
+            grid = yearPage.grid,
+            onOpen = { vm.openViewer(yearPage.grid, it) },
+            onSignIn = vm::signOut,
+            groupByDay = true,
+            title = { ScreenTitle(yearPage.year.toString()) },
+        )
+        return
+    }
+
     val grid = vm.photos
     // On first launch, start with the newest photo focused instead of the tabs.
     val items by grid.feed.state.collectAsStateWithLifecycle()
@@ -177,6 +189,7 @@ private fun PhotosTab(vm: MainViewModel) {
                 months = months,
                 current = firstVisible?.let { YearMonth.from(it.localDateTime) },
                 onPick = vm::jumpTo,
+                onPickYear = vm::openYear,
                 onClose = { grid.restoreKey = firstVisible?.key },
                 modifier = Modifier.align(Alignment.CenterEnd),
             )
