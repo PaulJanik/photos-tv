@@ -69,6 +69,16 @@ open class PhotosApi(
         return page
     }
 
+    /**
+     * Fetches one page at a fixed UTC timestamp. Keep [timestamp] unchanged for every
+     * [pageId] in the same year-range feed; changing it between pages can skip photos.
+     */
+    open suspend fun timelineAtPage(
+        timestamp: Long,
+        pageId: String?,
+        pageSize: Int = 300,
+    ): Page<MediaItem> = timelinePage(pageId, timestamp, pageSize)
+
     private suspend fun timelinePage(pageId: String?, timestamp: Long?, pageSize: Int): Page<MediaItem> {
         // [pageId, timestamp, pageSize, null, 1, source]; source 1 = library without archive.
         val data = rpc("lcxiM", JSONArray(listOf(pageId, timestamp, pageSize, null, 1, 1)))
