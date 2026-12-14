@@ -156,7 +156,7 @@ private fun PhotosTab(vm: MainViewModel) {
             groupByDay = true,
             title = {
                 ScreenTitle(
-                    yearPage.year.toString(),
+                    yearPage.title,
                     actionLabel = stringResource(R.string.slideshow_start_source),
                     onAction = { vm.startSlideshow(yearPage.grid) },
                 )
@@ -194,7 +194,7 @@ private fun PhotosTab(vm: MainViewModel) {
             TimelinePanel(
                 months = months,
                 current = firstVisible?.let { YearMonth.from(it.localDateTime) },
-                onPick = vm::jumpTo,
+                onPickMonth = vm::openMonth,
                 onPickYear = vm::openYear,
                 onClose = { grid.restoreKey = firstVisible?.key },
                 modifier = Modifier.align(Alignment.CenterEnd),
