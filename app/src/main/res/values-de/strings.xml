@@ -53,6 +53,7 @@
     <!-- Diashow -->
     <string name="slideshow">Diashow</string>
     <string name="slideshow_start">Diashow starten</string>
+    <string name="slideshow_start_source">Diashow starten</string>
     <string name="slideshow_resume">Diashow fortsetzen</string>
     <string name="slideshow_from_here">Ab diesem Foto</string>
     <string name="slideshow_pick_photo">Wählen Sie ein Foto: Videos werden übersprungen</string>
