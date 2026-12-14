@@ -245,7 +245,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         openAlbum?.grid?.feed?.refresh()
         openPerson?.grid?.feed?.refresh()
         yearPage?.grid?.feed?.refresh()
-        months.refresh(app.account.email ?: (auth as AuthState.SignedIn).account)
+        months.refresh(app.account.email ?: (auth as AuthState.SignedIn).account, fullScan = true)
     }
 
     fun select(target: Tab) {
