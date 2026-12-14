@@ -48,7 +48,14 @@ fun PeopleTab(vm: MainViewModel) {
             onOpen = { vm.openViewer(open.grid, it) },
             onSignIn = vm::signOut,
             groupByDay = true,
-            title = { ScreenTitle(open.person.name ?: stringResource(R.string.person_unnamed), photoCount(open.person.itemCount)) },
+            title = {
+                ScreenTitle(
+                    open.person.name ?: stringResource(R.string.person_unnamed),
+                    photoCount(open.person.itemCount),
+                    actionLabel = stringResource(R.string.slideshow_start_source),
+                    onAction = { vm.startSlideshow(open.grid) },
+                )
+            },
         )
         // Focus the newest photo when entering the person's page.
         val state by open.grid.feed.state.collectAsStateWithLifecycle()
