@@ -15,6 +15,7 @@ import com.jjmluz.photostv.data.MonthIndex
 import com.jjmluz.photostv.data.NotSignedInException
 import com.jjmluz.photostv.data.Person
 import com.jjmluz.photostv.data.Profile
+import com.jjmluz.photostv.data.YearRange
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -50,6 +51,8 @@ class AlbumPage(val album: Album, val grid: MediaGrid) {
 class PersonPage(val person: Person, val grid: MediaGrid) {
     var focusedOnce = false
 }
+
+class YearPage(val year: Int, val grid: MediaGrid)
 
 class Viewer(val grid: MediaGrid, val startIndex: Int)
 
@@ -104,6 +107,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var peopleFocusedKey: String? = null
 
     var openPerson by mutableStateOf<PersonPage?>(null)
+        private set
+
+    /** A local-calendar-year subset of the library, kept separate from the main timeline feed. */
+    var yearPage by mutableStateOf<YearPage?>(null)
         private set
 
     var viewer by mutableStateOf<Viewer?>(null)
@@ -213,6 +220,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         otherAccounts = emptyList()
         openAlbum = null
         openPerson = null
+        yearPage = null
         viewer = null
         tab = Tab.Photos
         initialFocusDone = false
@@ -238,10 +246,31 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun select(target: Tab) {
+        if (target != Tab.Photos) yearPage = null
         // Re-selecting Albums while inside an album goes back to the album list.
         if (target == Tab.Albums && tab == Tab.Albums) openAlbum = null
         if (target == Tab.People && tab == Tab.People) openPerson = null
         tab = target
+    }
+
+    /**
+     * Opens a year-filtered timeline without disturbing the main library feed or its scroll position.
+     * The UTC timestamp is fixed for every page token; filtering uses each photo's local capture year.
+     */
+    fun openYear(year: Int) {
+        val range = YearRange(year)
+        val grid = MediaGrid(
+            Feed(viewModelScope, MediaItem::key, fetch = { pageId ->
+                val page = api.timelineAtPage(range.upperTimestamp, pageId)
+                val passedLowerBound = page.items.any(range::isBeforeRange)
+                com.jjmluz.photostv.data.Page(
+                    items = page.items.filter(range::contains),
+                    nextPageId = if (passedLowerBound) null else page.nextPageId,
+                )
+            }),
+        )
+        yearPage = YearPage(year, grid)
+        grid.feed.loadMore()
     }
 
     /** Moves the Fotos grid to the newest photo of [month], loading from there if needed. */
@@ -303,6 +332,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun back(): Boolean {
         when {
+            yearPage != null && tab == Tab.Photos -> yearPage = null
             openAlbum != null && tab == Tab.Albums -> openAlbum = null
             openPerson != null && tab == Tab.People -> openPerson = null
             else -> return toFirstItem()
