@@ -82,6 +82,45 @@ class FeedTest {
         assertEquals(listOf(Item(1)), feed.state.value.items)
     }
 
+
+    @Test
+    fun `loadMoreAndAwait follows empty pages until a new item arrives`() = runTest {
+        var fetches = 0
+        val feed = Feed<Item>(this, Item::key, { token ->
+            fetches++
+            when (token) {
+                null -> Page(emptyList(), "next")
+                "next" -> Page(listOf(Item(1)), null)
+                else -> error("Unexpected token: $token")
+            }
+        })
+
+        val result = feed.loadMoreAndAwait()
+
+        assertEquals(listOf(Item(1)), result.items)
+        assertTrue(result.endReached)
+        assertEquals(2, fetches)
+    }
+
+    @Test
+    fun `loadMoreAndAwait stops when the source repeats a page token`() = runTest {
+        var fetches = 0
+        val feed = Feed<Item>(this, Item::key, { token ->
+            fetches++
+            when (token) {
+                null -> Page(emptyList(), "repeat")
+                "repeat" -> Page(emptyList(), "repeat")
+                else -> error("Unexpected token: $token")
+            }
+        })
+
+        val result = feed.loadMoreAndAwait()
+
+        assertTrue(result.endReached)
+        assertTrue(result.error != null)
+        assertEquals(2, fetches)
+    }
+
     @Test
     fun `refresh starts over`() = runTest {
         val source = Source(items)
