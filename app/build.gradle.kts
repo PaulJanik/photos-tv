@@ -41,6 +41,7 @@ android {
 
     buildTypes {
         // Installable side-by-side test build; keeps the existing production app untouched.
+        // Manifest-owned permission and provider authorities use the resolved applicationId.
         debug {
             applicationIdSuffix = ".test"
             versionNameSuffix = "-test"
