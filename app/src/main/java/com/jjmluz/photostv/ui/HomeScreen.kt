@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +48,7 @@ import com.jjmluz.photostv.MainViewModel
 import com.jjmluz.photostv.R
 import com.jjmluz.photostv.Tab
 import java.time.YearMonth
+import kotlinx.coroutines.launch
 
 /** Left margin shared by the tab row and the pages below it. */
 val PageStartPadding = 48.dp
@@ -64,6 +66,8 @@ fun HomeScreen(vm: MainViewModel) {
     Column(Modifier.fillMaxSize()) {
         val selected = Tabs.indexOfFirst { it.tab == vm.tab }
         val requesters = remember { Tabs.map { FocusRequester() } }
+        val scope = rememberCoroutineScope()
+        val returnToTop: () -> Unit = { scope.launch { requesters[selected].requestFocusSafely() }; Unit }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -136,9 +140,9 @@ fun HomeScreen(vm: MainViewModel) {
             val saveable = rememberSaveableStateHolder()
             saveable.SaveableStateProvider(vm.tab) {
                 when (vm.tab) {
-                    Tab.Photos -> PhotosTab(vm)
-                    Tab.Albums -> AlbumsTab(vm)
-                    Tab.People -> PeopleTab(vm)
+                    Tab.Photos -> PhotosTab(vm, returnToTop)
+                    Tab.Albums -> AlbumsTab(vm, returnToTop)
+                    Tab.People -> PeopleTab(vm, returnToTop)
                 }
             }
         }
@@ -146,7 +150,27 @@ fun HomeScreen(vm: MainViewModel) {
 }
 
 @Composable
-private fun PhotosTab(vm: MainViewModel) {
+private fun PhotosTab(vm: MainViewModel, onReturnToTop: () -> Unit) {
+    val yearPage = vm.yearPage
+    if (yearPage != null) {
+        MediaGridView(
+            grid = yearPage.grid,
+            onOpen = { vm.openViewer(yearPage.grid, it) },
+            onStartSlideshow = { vm.startSlideshow(yearPage.grid, it) },
+            onSignIn = vm::signOut,
+            onReturnToTop = onReturnToTop,
+            groupByDay = true,
+            title = {
+                ScreenTitle(
+                    yearPage.title,
+                    actionLabel = stringResource(R.string.slideshow_start_source),
+                    onAction = { vm.startSlideshow(yearPage.grid) },
+                )
+            },
+        )
+        return
+    }
+
     val grid = vm.photos
     // On first launch, start with the newest photo focused instead of the tabs.
     val items by grid.feed.state.collectAsStateWithLifecycle()
@@ -167,7 +191,9 @@ private fun PhotosTab(vm: MainViewModel) {
         MediaGridView(
             grid = grid,
             onOpen = { vm.openViewer(grid, it) },
+            onStartSlideshow = { vm.startSlideshow(grid, it) },
             onSignIn = vm::signOut,
+            onReturnToTop = onReturnToTop,
             groupByDay = true,
             modifier = Modifier.padding(end = TimelineRailWidth),
             endPadding = 12.dp,
@@ -176,7 +202,8 @@ private fun PhotosTab(vm: MainViewModel) {
             TimelinePanel(
                 months = months,
                 current = firstVisible?.let { YearMonth.from(it.localDateTime) },
-                onPick = vm::jumpTo,
+                onPickMonth = vm::openMonth,
+                onPickYear = vm::openYear,
                 onClose = { grid.restoreKey = firstVisible?.key },
                 modifier = Modifier.align(Alignment.CenterEnd),
             )

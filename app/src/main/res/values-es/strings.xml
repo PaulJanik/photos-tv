@@ -54,6 +54,7 @@
     <!-- Presentación -->
     <string name="slideshow">Presentación</string>
     <string name="slideshow_start">Iniciar presentación</string>
+    <string name="slideshow_start_source">Iniciar presentación</string>
     <string name="slideshow_resume">Continuar presentación</string>
     <string name="slideshow_from_here">Desde esta foto</string>
     <string name="slideshow_pick_photo">Elige una foto: los vídeos se omiten</string>
@@ -94,4 +95,5 @@
     <!-- The permission the family's TV games ask for (GameProvider) -->
     <string name="games_permission_label">ver las personas y las fotos de Google Fotos</string>
     <string name="games_permission_description">ver las personas de tu Google Fotos, sus fotos y dónde se hicieron</string>
+    <string name="jamendo_client_id_help">Obtén un ID de aplicación gratuito en devportal.jamendo.com. Se guarda en este televisor.</string>
 </resources>

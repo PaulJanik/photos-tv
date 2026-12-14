@@ -1,8 +1,13 @@
 package com.jjmluz.photostv.data
 
+import android.content.Context
+import android.content.SharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -16,9 +21,32 @@ data class Track(val title: String, val artist: String, val audioUrl: String)
  * Jamendo's catalogue of Creative Commons music (developer.jamendo.com/v3.0), streamed rather
  * than bundled. Free for non-commercial apps, with a client id from devportal.jamendo.com.
  */
-class Jamendo(private val http: OkHttpClient, private val clientId: String) {
+class Jamendo private constructor(
+    private val http: OkHttpClient,
+    private val prefs: SharedPreferences?,
+    initialClientId: String
+) {
+    constructor(http: OkHttpClient, context: Context) : this(
+        http,
+        context.getSharedPreferences("jamendo", Context.MODE_PRIVATE),
+        ""
+    )
 
-    val available get() = clientId.isNotEmpty()
+    /** Test seam: keeps API tests independent of Android's SharedPreferences implementation. */
+    internal constructor(http: OkHttpClient, clientId: String) : this(http, null, clientId)
+
+    private var observableClientId: String by mutableStateOf(
+        prefs?.getString("client_id", initialClientId) ?: initialClientId
+    )
+    val clientId: String get() = observableClientId
+
+    val available get() = clientId.isNotBlank()
+
+    fun setClientId(value: String) {
+        observableClientId = value.trim()
+        prefs?.edit()?.putString("client_id", clientId)?.apply()
+        cache.clear()
+    }
 
     private val cache = HashMap<String, List<Track>>()
 

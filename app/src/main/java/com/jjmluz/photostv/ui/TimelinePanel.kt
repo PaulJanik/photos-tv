@@ -68,14 +68,15 @@ private sealed interface PanelRow {
  * Years and months of the library at the right edge of the timeline. Moving right into it opens
  * it on the month on screen; up/down move between months and OK picks one. Moving right again
  * reaches a column of years for bigger jumps: up/down move between years (the months follow),
- * OK jumps to that year's newest month, left returns to its months. Left from the months, or
- * Back from anywhere, closes the panel.
+ * OK opens that year's complete photo grid, left returns to its months. Left from the months,
+ * or Back from anywhere, closes the panel.
  */
 @Composable
 fun TimelinePanel(
     months: List<YearMonth>,
     current: YearMonth?,
-    onPick: (YearMonth) -> Unit,
+    onPickMonth: (YearMonth) -> Unit,
+    onPickYear: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -191,7 +192,7 @@ fun TimelinePanel(
                             month = row.month,
                             open = open,
                             isCurrent = row.month == current,
-                            onClick = { onPick(row.month) },
+                            onClick = { onPickMonth(row.month) },
                             modifier = Modifier
                                 .focusRequester(requesters.getValue(row.month))
                                 .onFocusChanged { f -> if (f.hasFocus) { focusedMonth = row.month; focusedYear = null } },
@@ -212,7 +213,12 @@ fun TimelinePanel(
                             year = year,
                             // Highlight the year of the month being chosen while in the months column.
                             selected = !inYears && (focusedMonth ?: anchor)?.year == year,
-                            onClick = { months.firstOrNull { it.year == year }?.let(onPick) },
+                            // Choosing a year keeps the panel open and moves focus back to
+                            // that year's months, so the user can refine the selection.
+                            onClick = {
+                                focusedYear = year
+                                focusMonths(year)
+                            },
                             modifier = Modifier
                                 .focusRequester(yearRequesters.getValue(year))
                                 .onFocusChanged { f -> if (f.hasFocus) focusedYear = year },

@@ -143,13 +143,9 @@ GitHub Actions runs both on every push and pull request. Pushing a tag like `v1.
 apps with that version, signed with the release key from the repository's secrets, and publishes
 them on the [Releases](https://github.com/jjmluz/photos-tv/releases) page.
 
-The slideshow music needs a Jamendo API client id: register an app (free, non-commercial) at
-[devportal.jamendo.com](https://devportal.jamendo.com) and add it to `local.properties`, which stays
-out of git. Without it, the music options are shown but can't be picked.
-
-```properties
-jamendo.clientId=<your client id>
-```
+The slideshow music uses Jamendo's free, non-commercial API. Register an app at
+[devportal.jamendo.com](https://devportal.jamendo.com), then open the slideshow music settings on
+the TV and enter its client ID. The ID is saved locally on that TV and is not committed to git.
 
 On an emulator (for example the Google TV AVD), the debug build skips sign-in and shows a made-up
 library with images from picsum.photos, so the UI can be tried without a Google session

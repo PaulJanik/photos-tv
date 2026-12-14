@@ -1,7 +1,9 @@
 package com.jjmluz.photostv.ui
 
 import android.content.res.Resources
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -16,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -24,12 +28,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.SingletonImageLoader
@@ -51,6 +62,7 @@ private sealed interface Entry {
 
 private const val COLUMNS = 6
 private const val PREFETCH_DELAY_MS = 400L
+private const val LONG_LEFT_PRESS_MS = 450L
 private fun dayLabel(date: LocalDate, today: LocalDate, res: Resources): String = when {
     date == today -> res.getString(R.string.today)
     date == today.minusDays(1) -> res.getString(R.string.yesterday)
@@ -82,7 +94,9 @@ private fun buildEntries(items: List<MediaItem>, groupByDay: Boolean, res: Resou
 fun MediaGridView(
     grid: MediaGrid,
     onOpen: (index: Int) -> Unit,
+    onStartSlideshow: (index: Int) -> Unit,
     onSignIn: () -> Unit,
+    onReturnToTop: () -> Unit = {},
     groupByDay: Boolean,
     modifier: Modifier = Modifier,
     endPadding: Dp = 48.dp,
@@ -96,6 +110,48 @@ fun MediaGridView(
     val context = LocalContext.current
     val loader = SingletonImageLoader.get(context)
     val sizes = rememberViewerSizes()
+    var slideshowIndex by remember(grid) { mutableStateOf<Int?>(null) }
+    var swallowLongOkRelease by remember(grid) { mutableStateOf(false) }
+    var longNavigationKey by remember(grid) { mutableStateOf<Key?>(null) }
+    var longNavigationTarget by remember(grid) { mutableIntStateOf(-1) }
+    val slideshowFocus = remember { FocusRequester() }
+
+    LaunchedEffect(slideshowIndex) {
+        if (slideshowIndex != null) slideshowFocus.requestFocusSafely()
+    }
+    if (slideshowIndex != null) {
+        Dialog(onDismissRequest = { slideshowIndex = null }) {
+            Column(
+                Modifier
+                    .widthIn(min = 320.dp)
+                    .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                    .onPreviewKeyEvent { event ->
+                        if (!swallowLongOkRelease || (event.key != Key.DirectionCenter && event.key != Key.Enter && event.key != Key.NumPadEnter)) return@onPreviewKeyEvent false
+                        if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                            swallowLongOkRelease = false
+                            false
+                        } else {
+                            if (event.type == KeyEventType.KeyUp) swallowLongOkRelease = false
+                            true
+                        }
+                    }
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(stringResource(R.string.slideshow), style = MaterialTheme.typography.titleLarge)
+                Button(
+                    onClick = {
+                        val start = slideshowIndex ?: return@Button
+                        slideshowIndex = null
+                        onStartSlideshow(start)
+                    },
+                    modifier = Modifier.focusRequester(slideshowFocus),
+                ) {
+                    Text(stringResource(R.string.slideshow_from_here))
+                }
+            }
+        }
+    }
 
     if (state.items.isEmpty()) {
         // An empty page with more to come (e.g. right after a date jump): keep loading.
@@ -133,7 +189,54 @@ fun MediaGridView(
     LazyVerticalGrid(
         columns = GridCells.Fixed(COLUMNS),
         state = grid.gridState,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                val key = event.key
+                val isSupported = key == Key.DirectionUp || key == Key.DirectionDown
+                if (!isSupported) return@onPreviewKeyEvent false
+
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    longNavigationKey = null
+                    longNavigationTarget = (grid.gridState.firstVisibleItemIndex - offset).coerceAtLeast(0)
+                    return@onPreviewKeyEvent false
+                }
+
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0) {
+                    when (key) {
+                        Key.DirectionUp, Key.DirectionDown -> {
+                            longNavigationKey = key
+                            val repeat = event.nativeKeyEvent.repeatCount
+                            val jump = when {
+                                repeat < 4 -> COLUMNS * 3
+                                repeat < 8 -> COLUMNS * 8
+                                else -> COLUMNS * 16
+                            }
+                            if (longNavigationKey != key || longNavigationTarget < 0) {
+                                longNavigationTarget = (grid.gridState.firstVisibleItemIndex - offset).coerceAtLeast(0)
+                            }
+                            val delta = if (key == Key.DirectionUp) -jump else jump
+                            val requested = (longNavigationTarget + delta).coerceIn(0, entries.lastIndex)
+                            longNavigationTarget = requested
+                            val target = if (key == Key.DirectionUp) {
+                                (requested downTo 0).firstOrNull { entries[it] is Entry.Tile }
+                            } else {
+                                (requested until entries.size).firstOrNull { entries[it] is Entry.Tile }
+                            }
+                            if (target != null) {
+                                grid.restoreKey = (entries[target] as Entry.Tile).item.key
+                            }
+                            true
+                        }
+                        else -> false
+                    }
+                } else if (event.type == KeyEventType.KeyUp && longNavigationKey == key) {
+                    longNavigationKey = null
+                    true
+                } else {
+                    false
+                }
+            },
         contentPadding = PaddingValues(start = PageStartPadding, end = endPadding, top = 24.dp, bottom = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -172,6 +275,11 @@ fun MediaGridView(
                     ImageTile(
                         url = entry.item.thumbnailUrl(THUMB_PX),
                         onClick = { onOpen(entry.index) },
+                        onLongClick = if (entry.item.isVideo) null else ({
+                            swallowLongOkRelease = true
+                            slideshowIndex = entry.index
+                        }),
+                        onLongLeft = onReturnToTop,
                         modifier = Modifier
                             .aspectRatio(1f)
                             .focusRequester(focus)

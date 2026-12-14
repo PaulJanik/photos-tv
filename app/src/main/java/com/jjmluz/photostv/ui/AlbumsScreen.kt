@@ -37,15 +37,24 @@ import com.jjmluz.photostv.R
 import com.jjmluz.photostv.data.Album
 
 @Composable
-fun AlbumsTab(vm: MainViewModel) {
+fun AlbumsTab(vm: MainViewModel, onReturnToTop: () -> Unit) {
     val open = vm.openAlbum
     if (open != null) {
         MediaGridView(
             grid = open.grid,
             onOpen = { vm.openViewer(open.grid, it) },
+            onStartSlideshow = { vm.startSlideshow(open.grid, it) },
             onSignIn = vm::signOut,
+            onReturnToTop = onReturnToTop,
             groupByDay = false,
-            title = { ScreenTitle(open.album.title, itemCount(open.album.itemCount)) },
+            title = {
+                ScreenTitle(
+                    open.album.title,
+                    itemCount(open.album.itemCount),
+                    actionLabel = stringResource(R.string.slideshow_start_source),
+                    onAction = { vm.startSlideshow(open.grid) },
+                )
+            },
         )
         // Focus the first photo when entering the album.
         val state by open.grid.feed.state.collectAsStateWithLifecycle()

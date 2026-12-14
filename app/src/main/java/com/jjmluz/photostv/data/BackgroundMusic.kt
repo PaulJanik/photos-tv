@@ -70,7 +70,11 @@ class BackgroundMusic(
                 return@launch
             }
             Log.i(TAG, "Music: ${tracks.size} tracks for $tag")
-            if (tracks.isEmpty()) return@launch
+            if (tracks.isEmpty()) {
+                // Allow a later Client ID change or retry to start a fresh catalogue request.
+                mood = null
+                return@launch
+            }
             player = newPlayer(tracks)
             if (wanted) resume()
         }

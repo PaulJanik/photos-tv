@@ -147,7 +147,7 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
     val items = state.items
     var index by remember { mutableIntStateOf(viewer.startIndex) }
     var overlay by remember { mutableStateOf(false) }
-    var slideshow by remember { mutableStateOf(false) }
+    var slideshow by remember(viewer) { mutableStateOf(viewer.autoStartSlideshow) }
     var paused by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     // OK went down here (not in the grid that opened the viewer), so its release is a press.
@@ -155,7 +155,7 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
     // OK is still held after opening the menu: its repeats and release must not reach the menu.
     var swallowOk by remember { mutableStateOf(false) }
     // Bumped to show the slideshow's status for a moment.
-    var status by remember { mutableIntStateOf(0) }
+    var status by remember(viewer) { mutableIntStateOf(if (viewer.autoStartSlideshow) 1 else 0) }
     var statusShown by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf<MediaItem?>(null) }
     val item = items.getOrNull(index)
@@ -189,18 +189,25 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
         return true
     }
 
-    /** The nearest photo past [from] in the direction of [delta], skipping videos. */
+    /** The nearest loaded photo past [from], skipping videos. */
     fun photoIndex(from: Int, delta: Int): Int? {
+        val currentItems = viewer.grid.feed.state.value.items
         var i = from + delta
-        while (i in items.indices) {
-            if (!items[i].isVideo) return i
+        while (i in currentItems.indices) {
+            if (!currentItems[i].isVideo) return i
             i += delta
         }
         return null
     }
 
-    /** The photo after [from] in a slideshow, wrapping around at the end of what has loaded so far. */
-    fun photoAfter(from: Int) = photoIndex(from, 1) ?: photoIndex(-1, 1)
+    /**
+     * The next photo, wrapping only after the feed confirms the actual end of this source.
+     * A missing next item before that point means another page must be loaded first.
+     */
+    fun photoAfter(from: Int): Int? {
+        val feedState = viewer.grid.feed.state.value
+        return photoIndex(from, 1) ?: if (feedState.endReached) photoIndex(-1, 1) else null
+    }
 
     /**
      * Waits until [photo] can go on screen: in 4K, or at 1080p once 4K has taken [FULL_RES_WAIT_MS].
@@ -308,8 +315,20 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
         if (!slideshow || paused || menu) return@LaunchedEffect
         progress.animateTo(1f, tween(settings.seconds * 1_000, easing = LinearEasing))
         var next = photoAfter(index)
-        while (next != null && next != index && !awaitReady(items[next])) next = photoAfter(next)
-        next?.let { index = it }
+        // Do not wrap at the end of a loaded page: keep paging until a photo is found or
+        // the source reports its real end. loadMoreAndAwait also skips empty/overlapping pages.
+        while (next == null) {
+            val beforeCount = viewer.grid.feed.state.value.items.size
+            val loaded = viewer.grid.feed.loadMoreAndAwait()
+            if (loaded.items.size == beforeCount && (loaded.endReached || loaded.error != null)) break
+            next = photoAfter(index)
+        }
+        while (next != null && next != index) {
+            val candidate = viewer.grid.feed.state.value.items.getOrNull(next) ?: break
+            if (awaitReady(candidate)) break
+            next = photoAfter(next)
+        }
+        next?.takeIf { it != index }?.let { index = it }
     }
 
     // The dynamic slideshow dissolves to each new photo, or cuts to it while paused, once it can
@@ -354,10 +373,21 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
         }.filterNotNull().collect { surface.drawLayers(it) }
     }
 
-    LaunchedEffect(slideshow, paused, settings.music) {
+    // Client ID is editable while this screen is open. Track its last value so changing
+    // the key cancels an old request and retries once the user finishes typing.
+    var observedJamendoClientId by remember { mutableStateOf(context.app.jamendo.clientId) }
+    LaunchedEffect(slideshow, paused, settings.music, context.app.jamendo.clientId) {
+        val currentClientId = context.app.jamendo.clientId
+        val clientIdChanged = currentClientId != observedJamendoClientId
+        observedJamendoClientId = currentClientId
         when {
             !slideshow -> music.stop()
             paused -> music.pause()
+            clientIdChanged -> {
+                music.stop()
+                if (settings.music.tag != null && context.app.jamendo.available) delay(600)
+                music.play(settings.music)
+            }
             else -> music.play(settings.music)
         }
     }
@@ -548,6 +578,8 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
                 canStart = item?.isVideo == false,
                 running = slideshow,
                 musicAvailable = context.app.jamendo.available,
+                jamendoClientId = context.app.jamendo.clientId,
+                onJamendoClientIdChange = context.app.jamendo::setClientId,
                 onStart = {
                     menu = false
                     if (slideshow) {

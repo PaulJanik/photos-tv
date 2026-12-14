@@ -12,14 +12,17 @@ import com.jjmluz.photostv.data.Album
 import com.jjmluz.photostv.data.Feed
 import com.jjmluz.photostv.data.MediaItem
 import com.jjmluz.photostv.data.MonthIndex
+import com.jjmluz.photostv.data.MonthRange
 import com.jjmluz.photostv.data.NotSignedInException
 import com.jjmluz.photostv.data.Person
 import com.jjmluz.photostv.data.Profile
+import com.jjmluz.photostv.data.YearRange
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.YearMonth
+import java.time.format.TextStyle
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -51,7 +54,9 @@ class PersonPage(val person: Person, val grid: MediaGrid) {
     var focusedOnce = false
 }
 
-class Viewer(val grid: MediaGrid, val startIndex: Int)
+class YearPage(val year: Int, val grid: MediaGrid, val title: String = year.toString())
+
+class Viewer(val grid: MediaGrid, val startIndex: Int, val autoStartSlideshow: Boolean = false)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as PhotosTvApp
@@ -104,6 +109,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var peopleFocusedKey: String? = null
 
     var openPerson by mutableStateOf<PersonPage?>(null)
+        private set
+
+    /** A local-calendar-year subset of the library, kept separate from the main timeline feed. */
+    var yearPage by mutableStateOf<YearPage?>(null)
         private set
 
     var viewer by mutableStateOf<Viewer?>(null)
@@ -213,6 +222,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         otherAccounts = emptyList()
         openAlbum = null
         openPerson = null
+        yearPage = null
         viewer = null
         tab = Tab.Photos
         initialFocusDone = false
@@ -234,14 +244,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         people.refresh()
         openAlbum?.grid?.feed?.refresh()
         openPerson?.grid?.feed?.refresh()
-        months.refresh(app.account.email ?: (auth as AuthState.SignedIn).account)
+        yearPage?.grid?.feed?.refresh()
+        months.refresh(app.account.email ?: (auth as AuthState.SignedIn).account, fullScan = true)
     }
 
     fun select(target: Tab) {
+        if (target != Tab.Photos) yearPage = null
         // Re-selecting Albums while inside an album goes back to the album list.
         if (target == Tab.Albums && tab == Tab.Albums) openAlbum = null
         if (target == Tab.People && tab == Tab.People) openPerson = null
         tab = target
+    }
+
+    /**
+     * Uses the year as a starting point in the continuous main timeline, not as a filter.
+     * The user can keep browsing into newer and older photos after the jump.
+     */
+    fun openYear(year: Int) {
+        val endOfYear = java.time.LocalDate.of(year + 1, 1, 1)
+            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
+        photos.feed.jumpTo(endOfYear) { items ->
+            photos.restoreKey = items.firstOrNull {
+                it.localDateTime.year == year
+            }?.key ?: items.firstOrNull()?.key
+        }
+    }
+
+    /**
+     * Uses the month as a starting point in the continuous main timeline, not as a filter.
+     * Paging can then continue freely across month and year boundaries in either direction.
+     */
+    fun openMonth(month: YearMonth) {
+        val monthEnd = month.plusMonths(1).atDay(1)
+            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - 1
+        photos.feed.jumpTo(monthEnd) { items ->
+            photos.restoreKey = items.firstOrNull {
+                YearMonth.from(it.localDateTime) == month
+            }?.key ?: items.firstOrNull()?.key
+        }
     }
 
     /** Moves the Fotos grid to the newest photo of [month], loading from there if needed. */
@@ -279,6 +319,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewer = Viewer(grid, index)
     }
 
+    /** Starts the common slideshow at [startIndex], paging forward if that point has no photo. */
+    fun startSlideshow(grid: MediaGrid, startIndex: Int = 0) {
+        viewModelScope.launch {
+            val firstIndex = startIndex.coerceAtLeast(0)
+            var state = grid.feed.state.value
+            fun findPhoto() = state.items.indices.firstOrNull { it >= firstIndex && !state.items[it].isVideo } ?: -1
+            var firstPhoto = findPhoto()
+            while (firstPhoto < 0 && !state.endReached && state.error == null) {
+                val beforeCount = state.items.size
+                state = grid.feed.loadMoreAndAwait()
+                firstPhoto = findPhoto()
+                if (state.items.size == beforeCount && (state.endReached || state.error != null)) break
+            }
+            if (firstPhoto >= 0) viewer = Viewer(grid, firstPhoto, autoStartSlideshow = true)
+        }
+    }
+
     /** Where [item] was taken, if Google Photos knows; looked up once per item. */
     suspend fun locationOf(item: MediaItem): String? {
         if (item.key in locations) return locations[item.key]
@@ -303,6 +360,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun back(): Boolean {
         when {
+            yearPage != null && tab == Tab.Photos -> yearPage = null
             openAlbum != null && tab == Tab.Albums -> openAlbum = null
             openPerson != null && tab == Tab.People -> openPerson = null
             else -> return toFirstItem()

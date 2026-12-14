@@ -23,8 +23,12 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +38,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -56,6 +65,9 @@ import com.jjmluz.photostv.data.NotSignedInException
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Thumbnail edge in pixels; a bit over the focused tile size on a 1080p UI. */
 const val THUMB_PX = 400
@@ -159,18 +171,71 @@ fun rememberImageRequest(url: String?, crossfade: Boolean = true): ImageRequest 
     }
 }
 
+private val Key.isGridOk: Boolean
+    get() = this == Key.DirectionCenter || this == Key.Enter || this == Key.NumPadEnter
+
 /** A focusable, scaling image tile. */
 @Composable
 fun ImageTile(
     url: String?,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onLongLeft: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     shape: Shape = TileShape,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
+    var longOkHandled by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var leftPressJob by remember { mutableStateOf<Job?>(null) }
+    var longLeftTriggered by remember { mutableStateOf(false) }
+    var leftKeyDown by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.onPreviewKeyEvent { event ->
+            if (onLongLeft != null && event.key == Key.DirectionLeft) {
+                when {
+                    event.type == KeyEventType.KeyDown && !leftKeyDown -> {
+                        leftKeyDown = true
+                        leftPressJob?.cancel()
+                        longLeftTriggered = false
+                        leftPressJob = scope.launch {
+                            delay(550)
+                            longLeftTriggered = true
+                            onLongLeft()
+                        }
+                        false
+                    }
+                    event.type == KeyEventType.KeyDown && longLeftTriggered -> true
+                    event.type == KeyEventType.KeyUp -> {
+                        leftKeyDown = false
+                        leftPressJob?.cancel()
+                        leftPressJob = null
+                        val consumed = longLeftTriggered
+                        longLeftTriggered = false
+                        consumed
+                    }
+                    else -> false
+                }
+            } else if (onLongClick == null || !event.key.isGridOk) return@onPreviewKeyEvent false
+            else when {
+                event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> {
+                    longOkHandled = false
+                    false
+                }
+                event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0 && !longOkHandled -> {
+                    longOkHandled = true
+                    onLongClick()
+                    true
+                }
+                event.type == KeyEventType.KeyDown && longOkHandled -> true
+                event.type == KeyEventType.KeyUp && longOkHandled -> {
+                    longOkHandled = false
+                    true
+                }
+                else -> false
+            }
+        },
         shape = ClickableSurfaceDefaults.shape(shape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
         colors = ClickableSurfaceDefaults.colors(
@@ -240,11 +305,32 @@ suspend fun FocusRequester.requestFocusSafely() {
 }
 
 @Composable
-fun ScreenTitle(title: String, subtitle: String? = null) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineMedium)
-        if (subtitle != null) {
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun ScreenTitle(
+    title: String,
+    subtitle: String? = null,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
+) {
+    if (actionLabel == null) {
+        Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    } else {
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+                if (subtitle != null) {
+                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Button(onClick = onAction) { Text(actionLabel) }
         }
     }
 }

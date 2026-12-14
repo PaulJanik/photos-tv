@@ -53,6 +53,7 @@
     <!-- Diashow -->
     <string name="slideshow">Diashow</string>
     <string name="slideshow_start">Diashow starten</string>
+    <string name="slideshow_start_source">Diashow starten</string>
     <string name="slideshow_resume">Diashow fortsetzen</string>
     <string name="slideshow_from_here">Ab diesem Foto</string>
     <string name="slideshow_pick_photo">Wählen Sie ein Foto: Videos werden übersprungen</string>
@@ -92,4 +93,5 @@
     <!-- The permission the family's TV games ask for (GameProvider) -->
     <string name="games_permission_label">Personen und Fotos in Google Fotos sehen</string>
     <string name="games_permission_description">die Personen in Ihrem Google Fotos, ihre Fotos und deren Aufnahmeorte sehen</string>
+    <string name="jamendo_client_id_help">Erstellen Sie eine kostenlose App-ID unter devportal.jamendo.com. Sie wird auf diesem Fernseher gespeichert.</string>
 </resources>

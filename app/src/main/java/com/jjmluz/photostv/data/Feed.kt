@@ -42,15 +42,23 @@ class Feed<T>(
 
     private var nextPageId: String? = null
     private val seen = HashSet<String>()
+    /** Page tokens already requested; a repeated token would otherwise loop forever. */
+    private val seenPageTokens = HashSet<String>()
     private var job: Job? = null
     private var newerJob: Job? = null
 
     fun loadMore() {
         if (job?.isActive == true || _state.value.endReached) return
+        val requestedToken = nextPageId
+        if (requestedToken != null && !seenPageTokens.add(requestedToken)) {
+            val error = IllegalStateException("The photo source repeated a page token")
+            _state.update { it.copy(loading = false, error = error, endReached = true) }
+            return
+        }
         _state.update { it.copy(loading = true, error = null) }
         job = scope.launch {
             try {
-                val page = fetch(nextPageId)
+                val page = fetch(requestedToken)
                 nextPageId = page.nextPageId
                 // Pages can overlap; lazy lists require unique keys.
                 val fresh = page.items.filter { seen.add(keyOf(it)) }
@@ -60,8 +68,34 @@ class Feed<T>(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // A failed request may be retried with the same token; it was not consumed.
+                if (requestedToken != null) seenPageTokens.remove(requestedToken)
                 Log.w("PhotosTV", "Feed page failed", e)
                 _state.update { it.copy(loading = false, error = e) }
+            }
+        }
+    }
+
+    /**
+     * Loads until at least one new item arrives or the source reaches its real end.
+     * Empty/overlapping pages are followed automatically, with a hard limit to avoid
+     * an API that keeps returning empty pages from holding the slideshow forever.
+     */
+    suspend fun loadMoreAndAwait(maxEmptyPages: Int = 10): State<T> {
+        require(maxEmptyPages > 0)
+        var emptyPages = 0
+        while (true) {
+            val before = _state.value
+            if (before.endReached || before.error != null) return before
+            if (job?.isActive != true) loadMore()
+            job?.join()
+            val after = _state.value
+            if (after.items.size > before.items.size || after.endReached || after.error != null) return after
+            emptyPages++
+            if (emptyPages >= maxEmptyPages) {
+                val error = IllegalStateException("The photo source returned too many pages without new items")
+                _state.update { it.copy(loading = false, error = error, endReached = true) }
+                return _state.value
             }
         }
     }
@@ -71,6 +105,7 @@ class Feed<T>(
         newerJob?.cancel()
         nextPageId = null
         seen.clear()
+        seenPageTokens.clear()
         _state.value = State()
         loadMore()
     }
@@ -81,6 +116,7 @@ class Feed<T>(
         job?.cancel()
         newerJob?.cancel()
         seen.clear()
+        seenPageTokens.clear()
         _state.value = State(loading = true, atTop = false)
         job = scope.launch {
             try {

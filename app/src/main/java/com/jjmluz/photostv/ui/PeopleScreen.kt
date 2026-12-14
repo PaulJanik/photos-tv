@@ -40,15 +40,24 @@ import com.jjmluz.photostv.R
 import com.jjmluz.photostv.data.Person
 
 @Composable
-fun PeopleTab(vm: MainViewModel) {
+fun PeopleTab(vm: MainViewModel, onReturnToTop: () -> Unit) {
     val open = vm.openPerson
     if (open != null) {
         MediaGridView(
             grid = open.grid,
             onOpen = { vm.openViewer(open.grid, it) },
+            onStartSlideshow = { vm.startSlideshow(open.grid, it) },
             onSignIn = vm::signOut,
+            onReturnToTop = onReturnToTop,
             groupByDay = true,
-            title = { ScreenTitle(open.person.name ?: stringResource(R.string.person_unnamed), photoCount(open.person.itemCount)) },
+            title = {
+                ScreenTitle(
+                    open.person.name ?: stringResource(R.string.person_unnamed),
+                    photoCount(open.person.itemCount),
+                    actionLabel = stringResource(R.string.slideshow_start_source),
+                    onAction = { vm.startSlideshow(open.grid) },
+                )
+            },
         )
         // Focus the newest photo when entering the person's page.
         val state by open.grid.feed.state.collectAsStateWithLifecycle()

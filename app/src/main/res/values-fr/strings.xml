@@ -54,6 +54,7 @@
     <!-- Diaporama -->
     <string name="slideshow">Diaporama</string>
     <string name="slideshow_start">Lancer le diaporama</string>
+    <string name="slideshow_start_source">Lancer le diaporama</string>
     <string name="slideshow_resume">Reprendre le diaporama</string>
     <string name="slideshow_from_here">À partir de cette photo</string>
     <string name="slideshow_pick_photo">Choisissez une photo : les vidéos sont exclues</string>
@@ -94,4 +95,5 @@
     <!-- The permission the family's TV games ask for (GameProvider) -->
     <string name="games_permission_label">voir les personnes et les photos de Google Photos</string>
     <string name="games_permission_description">voir les personnes de votre Google Photos, leurs photos et où elles ont été prises</string>
+    <string name="jamendo_client_id_help">Obtenez un identifiant d’application gratuit sur devportal.jamendo.com. Il est enregistré sur ce téléviseur.</string>
 </resources>
