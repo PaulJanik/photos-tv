@@ -121,7 +121,7 @@ fun MediaGridView(
                     .widthIn(min = 320.dp)
                     .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
                     .onPreviewKeyEvent { event ->
-                        if (!swallowLongOkRelease || !event.key.isGridOk) return@onPreviewKeyEvent false
+                        if (!swallowLongOkRelease || (event.key != Key.DirectionCenter && event.key != Key.Enter && event.key != Key.NumPadEnter)) return@onPreviewKeyEvent false
                         if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                             swallowLongOkRelease = false
                             false
