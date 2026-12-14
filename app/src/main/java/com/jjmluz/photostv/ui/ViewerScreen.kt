@@ -373,7 +373,12 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
         }.filterNotNull().collect { surface.drawLayers(it) }
     }
 
-    LaunchedEffect(slideshow, paused, settings.music) {
+    // Client ID is editable while this screen is open. Debounce typing, then restart
+    // the selected music so a newly entered Jamendo key takes effect immediately.
+    LaunchedEffect(slideshow, paused, settings.music, context.app.jamendo.clientId) {
+        if (slideshow && !paused && settings.music.tag != null && context.app.jamendo.available) {
+            delay(600)
+        }
         when {
             !slideshow -> music.stop()
             paused -> music.pause()
