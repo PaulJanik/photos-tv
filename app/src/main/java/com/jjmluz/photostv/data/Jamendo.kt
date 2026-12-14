@@ -1,6 +1,7 @@
 package com.jjmluz.photostv.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -17,17 +18,28 @@ data class Track(val title: String, val artist: String, val audioUrl: String)
  * Jamendo's catalogue of Creative Commons music (developer.jamendo.com/v3.0), streamed rather
  * than bundled. Free for non-commercial apps, with a client id from devportal.jamendo.com.
  */
-class Jamendo(private val http: OkHttpClient, context: Context) {
+class Jamendo private constructor(
+    private val http: OkHttpClient,
+    private val prefs: SharedPreferences?,
+    initialClientId: String
+) {
+    constructor(http: OkHttpClient, context: Context) : this(
+        http,
+        context.getSharedPreferences("jamendo", Context.MODE_PRIVATE),
+        ""
+    )
 
-    private val prefs = context.getSharedPreferences("jamendo", Context.MODE_PRIVATE)
-    var clientId: String = prefs.getString("client_id", "").orEmpty()
+    /** Test seam: keeps API tests independent of Android's SharedPreferences implementation. */
+    internal constructor(http: OkHttpClient, clientId: String) : this(http, null, clientId)
+
+    var clientId: String = prefs?.getString("client_id", initialClientId).orEmpty()
         private set
 
     val available get() = clientId.isNotBlank()
 
     fun setClientId(value: String) {
         clientId = value.trim()
-        prefs.edit().putString("client_id", clientId).apply()
+        prefs?.edit()?.putString("client_id", clientId)?.apply()
         cache.clear()
     }
 
