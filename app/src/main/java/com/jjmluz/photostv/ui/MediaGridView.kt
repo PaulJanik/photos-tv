@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -111,6 +112,7 @@ fun MediaGridView(
     var slideshowIndex by remember(grid) { mutableStateOf<Int?>(null) }
     var swallowLongOkRelease by remember(grid) { mutableStateOf(false) }
     var longNavigationKey by remember(grid) { mutableStateOf<Key?>(null) }
+    var longNavigationTarget by remember(grid) { mutableIntStateOf(-1) }
     val slideshowFocus = remember { FocusRequester() }
 
     LaunchedEffect(slideshowIndex) {
@@ -195,6 +197,7 @@ fun MediaGridView(
 
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                     longNavigationKey = null
+                    longNavigationTarget = (grid.gridState.firstVisibleItemIndex - offset).coerceAtLeast(0)
                     return@onPreviewKeyEvent false
                 }
 
@@ -215,9 +218,12 @@ fun MediaGridView(
                                 repeat < 8 -> COLUMNS * 8
                                 else -> COLUMNS * 16
                             }
-                            val current = (grid.gridState.firstVisibleItemIndex - offset).coerceAtLeast(0)
+                            if (longNavigationKey != key || longNavigationTarget < 0) {
+                                longNavigationTarget = (grid.gridState.firstVisibleItemIndex - offset).coerceAtLeast(0)
+                            }
                             val delta = if (key == Key.DirectionUp) -jump else jump
-                            val requested = (current + delta).coerceIn(0, entries.lastIndex)
+                            val requested = (longNavigationTarget + delta).coerceIn(0, entries.lastIndex)
+                            longNavigationTarget = requested
                             val target = if (key == Key.DirectionUp) {
                                 (requested downTo 0).firstOrNull { entries[it] is Entry.Tile }
                             } else {
