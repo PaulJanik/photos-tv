@@ -147,7 +147,7 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
     val items = state.items
     var index by remember { mutableIntStateOf(viewer.startIndex) }
     var overlay by remember { mutableStateOf(false) }
-    var slideshow by remember { mutableStateOf(false) }
+    var slideshow by remember(viewer) { mutableStateOf(viewer.autoStartSlideshow) }
     var paused by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     // OK went down here (not in the grid that opened the viewer), so its release is a press.
@@ -155,7 +155,7 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
     // OK is still held after opening the menu: its repeats and release must not reach the menu.
     var swallowOk by remember { mutableStateOf(false) }
     // Bumped to show the slideshow's status for a moment.
-    var status by remember { mutableIntStateOf(0) }
+    var status by remember(viewer) { mutableIntStateOf(if (viewer.autoStartSlideshow) 1 else 0) }
     var statusShown by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf<MediaItem?>(null) }
     val item = items.getOrNull(index)
