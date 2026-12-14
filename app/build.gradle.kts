@@ -40,6 +40,11 @@ android {
     }
 
     buildTypes {
+        // Installable side-by-side test build; keeps the existing production app untouched.
+        debug {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
