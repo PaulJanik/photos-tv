@@ -242,6 +242,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         people.refresh()
         openAlbum?.grid?.feed?.refresh()
         openPerson?.grid?.feed?.refresh()
+        yearPage?.grid?.feed?.refresh()
         months.refresh(app.account.email ?: (auth as AuthState.SignedIn).account)
     }
 
