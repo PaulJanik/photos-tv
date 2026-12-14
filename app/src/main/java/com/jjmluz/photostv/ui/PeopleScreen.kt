@@ -46,6 +46,7 @@ fun PeopleTab(vm: MainViewModel) {
         MediaGridView(
             grid = open.grid,
             onOpen = { vm.openViewer(open.grid, it) },
+            onStartSlideshow = { vm.startSlideshow(open.grid, it) },
             onSignIn = vm::signOut,
             groupByDay = true,
             title = {

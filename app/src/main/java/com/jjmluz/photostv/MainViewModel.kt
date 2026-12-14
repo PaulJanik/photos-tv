@@ -328,14 +328,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewer = Viewer(grid, index)
     }
 
-    /** Starts the common viewer on the first photo in the selected source, skipping videos/pages. */
-    fun startSlideshow(grid: MediaGrid) {
+    /** Starts the common slideshow at [startIndex], paging forward if that point has no photo. */
+    fun startSlideshow(grid: MediaGrid, startIndex: Int = 0) {
         viewModelScope.launch {
+            val firstIndex = startIndex.coerceAtLeast(0)
             var state = grid.feed.state.value
-            while (state.items.none { !it.isVideo } && !state.endReached && state.error == null) {
+            fun findPhoto() = state.items.indices.firstOrNull { it >= firstIndex && !state.items[it].isVideo } ?: -1
+            var firstPhoto = findPhoto()
+            while (firstPhoto < 0 && !state.endReached && state.error == null) {
+                val beforeCount = state.items.size
                 state = grid.feed.loadMoreAndAwait()
+                firstPhoto = findPhoto()
+                if (state.items.size == beforeCount && (state.endReached || state.error != null)) break
             }
-            val firstPhoto = state.items.indexOfFirst { !it.isVideo }
             if (firstPhoto >= 0) viewer = Viewer(grid, firstPhoto, autoStartSlideshow = true)
         }
     }

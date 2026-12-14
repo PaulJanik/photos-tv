@@ -34,6 +34,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -159,18 +165,38 @@ fun rememberImageRequest(url: String?, crossfade: Boolean = true): ImageRequest 
     }
 }
 
+private val Key.isGridOk: Boolean
+    get() = this == Key.DirectionCenter || this == Key.Enter || this == Key.NumPadEnter
+
 /** A focusable, scaling image tile. */
 @Composable
 fun ImageTile(
     url: String?,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     shape: Shape = TileShape,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
+    var longOkHandled by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.onPreviewKeyEvent { event ->
+            if (onLongClick == null || !event.key.isGridOk) return@onPreviewKeyEvent false
+            when {
+                event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0 && !longOkHandled -> {
+                    longOkHandled = true
+                    onLongClick()
+                    true
+                }
+                event.type == KeyEventType.KeyDown && longOkHandled -> true
+                event.type == KeyEventType.KeyUp && longOkHandled -> {
+                    longOkHandled = false
+                    true
+                }
+                else -> false
+            }
+        },
         shape = ClickableSurfaceDefaults.shape(shape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
         colors = ClickableSurfaceDefaults.colors(

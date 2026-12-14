@@ -152,6 +152,7 @@ private fun PhotosTab(vm: MainViewModel) {
         MediaGridView(
             grid = yearPage.grid,
             onOpen = { vm.openViewer(yearPage.grid, it) },
+            onStartSlideshow = { vm.startSlideshow(yearPage.grid, it) },
             onSignIn = vm::signOut,
             groupByDay = true,
             title = {
@@ -185,6 +186,7 @@ private fun PhotosTab(vm: MainViewModel) {
         MediaGridView(
             grid = grid,
             onOpen = { vm.openViewer(grid, it) },
+            onStartSlideshow = { vm.startSlideshow(grid, it) },
             onSignIn = vm::signOut,
             groupByDay = true,
             modifier = Modifier.padding(end = TimelineRailWidth),

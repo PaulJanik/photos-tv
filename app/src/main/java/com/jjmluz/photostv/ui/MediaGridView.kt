@@ -1,7 +1,9 @@
 package com.jjmluz.photostv.ui
 
 import android.content.res.Resources
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -24,12 +27,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Button
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.SingletonImageLoader
@@ -82,6 +92,7 @@ private fun buildEntries(items: List<MediaItem>, groupByDay: Boolean, res: Resou
 fun MediaGridView(
     grid: MediaGrid,
     onOpen: (index: Int) -> Unit,
+    onStartSlideshow: (index: Int) -> Unit,
     onSignIn: () -> Unit,
     groupByDay: Boolean,
     modifier: Modifier = Modifier,
@@ -96,6 +107,35 @@ fun MediaGridView(
     val context = LocalContext.current
     val loader = SingletonImageLoader.get(context)
     val sizes = rememberViewerSizes()
+    var slideshowIndex by remember(grid) { mutableStateOf<Int?>(null) }
+    val slideshowFocus = remember { FocusRequester() }
+
+    LaunchedEffect(slideshowIndex) {
+        if (slideshowIndex != null) slideshowFocus.requestFocusSafely()
+    }
+    if (slideshowIndex != null) {
+        Dialog(onDismissRequest = { slideshowIndex = null }) {
+            Column(
+                Modifier
+                    .widthIn(min = 320.dp)
+                    .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Text(stringResource(R.string.slideshow), style = MaterialTheme.typography.titleLarge)
+                Button(
+                    onClick = {
+                        val start = slideshowIndex ?: return@Button
+                        slideshowIndex = null
+                        onStartSlideshow(start)
+                    },
+                    modifier = Modifier.focusRequester(slideshowFocus),
+                ) {
+                    Text(stringResource(R.string.slideshow_from_here))
+                }
+            }
+        }
+    }
 
     if (state.items.isEmpty()) {
         // An empty page with more to come (e.g. right after a date jump): keep loading.
@@ -172,6 +212,7 @@ fun MediaGridView(
                     ImageTile(
                         url = entry.item.thumbnailUrl(THUMB_PX),
                         onClick = { onOpen(entry.index) },
+                        onLongClick = if (entry.item.isVideo) null else ({ slideshowIndex = entry.index }),
                         modifier = Modifier
                             .aspectRatio(1f)
                             .focusRequester(focus)
