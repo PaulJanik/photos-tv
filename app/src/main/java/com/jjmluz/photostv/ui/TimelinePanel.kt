@@ -75,7 +75,7 @@ private sealed interface PanelRow {
 fun TimelinePanel(
     months: List<YearMonth>,
     current: YearMonth?,
-    onPick: (YearMonth) -> Unit,
+    onPickMonth: (YearMonth) -> Unit,
     onPickYear: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -192,7 +192,7 @@ fun TimelinePanel(
                             month = row.month,
                             open = open,
                             isCurrent = row.month == current,
-                            onClick = { onPick(row.month) },
+                            onClick = { onPickMonth(row.month) },
                             modifier = Modifier
                                 .focusRequester(requesters.getValue(row.month))
                                 .onFocusChanged { f -> if (f.hasFocus) { focusedMonth = row.month; focusedYear = null } },
