@@ -41,7 +41,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
@@ -190,12 +189,14 @@ fun ImageTile(
     val scope = rememberCoroutineScope()
     var leftPressJob by remember { mutableStateOf<Job?>(null) }
     var longLeftTriggered by remember { mutableStateOf(false) }
+    var leftKeyDown by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         modifier = modifier.onPreviewKeyEvent { event ->
             if (onLongLeft != null && event.key == Key.DirectionLeft) {
                 when {
-                    event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> {
+                    event.type == KeyEventType.KeyDown && !leftKeyDown -> {
+                        leftKeyDown = true
                         leftPressJob?.cancel()
                         longLeftTriggered = false
                         leftPressJob = scope.launch {
@@ -207,6 +208,7 @@ fun ImageTile(
                     }
                     event.type == KeyEventType.KeyDown && longLeftTriggered -> true
                     event.type == KeyEventType.KeyUp -> {
+                        leftKeyDown = false
                         leftPressJob?.cancel()
                         leftPressJob = null
                         val consumed = longLeftTriggered
