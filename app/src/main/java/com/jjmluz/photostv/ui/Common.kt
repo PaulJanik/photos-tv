@@ -183,6 +183,10 @@ fun ImageTile(
         modifier = modifier.onPreviewKeyEvent { event ->
             if (onLongClick == null || !event.key.isGridOk) return@onPreviewKeyEvent false
             when {
+                event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> {
+                    longOkHandled = false
+                    false
+                }
                 event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0 && !longOkHandled -> {
                     longOkHandled = true
                     onLongClick()

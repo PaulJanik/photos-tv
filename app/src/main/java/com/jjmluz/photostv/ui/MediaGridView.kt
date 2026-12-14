@@ -108,6 +108,7 @@ fun MediaGridView(
     val loader = SingletonImageLoader.get(context)
     val sizes = rememberViewerSizes()
     var slideshowIndex by remember(grid) { mutableStateOf<Int?>(null) }
+    var swallowLongOkRelease by remember(grid) { mutableStateOf(false) }
     val slideshowFocus = remember { FocusRequester() }
 
     LaunchedEffect(slideshowIndex) {
@@ -119,6 +120,16 @@ fun MediaGridView(
                 Modifier
                     .widthIn(min = 320.dp)
                     .background(MaterialTheme.colorScheme.surface, androidx.compose.foundation.shape.RoundedCornerShape(24.dp))
+                    .onPreviewKeyEvent { event ->
+                        if (!swallowLongOkRelease || !event.key.isGridOk) return@onPreviewKeyEvent false
+                        if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                            swallowLongOkRelease = false
+                            false
+                        } else {
+                            if (event.type == KeyEventType.KeyUp) swallowLongOkRelease = false
+                            true
+                        }
+                    }
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
@@ -212,7 +223,10 @@ fun MediaGridView(
                     ImageTile(
                         url = entry.item.thumbnailUrl(THUMB_PX),
                         onClick = { onOpen(entry.index) },
-                        onLongClick = if (entry.item.isVideo) null else ({ slideshowIndex = entry.index }),
+                        onLongClick = if (entry.item.isVideo) null else ({
+                            swallowLongOkRelease = true
+                            slideshowIndex = entry.index
+                        }),
                         modifier = Modifier
                             .aspectRatio(1f)
                             .focusRequester(focus)
