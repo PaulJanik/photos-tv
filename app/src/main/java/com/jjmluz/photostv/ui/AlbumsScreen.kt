@@ -45,7 +45,14 @@ fun AlbumsTab(vm: MainViewModel) {
             onOpen = { vm.openViewer(open.grid, it) },
             onSignIn = vm::signOut,
             groupByDay = false,
-            title = { ScreenTitle(open.album.title, itemCount(open.album.itemCount)) },
+            title = {
+                ScreenTitle(
+                    open.album.title,
+                    itemCount(open.album.itemCount),
+                    actionLabel = stringResource(R.string.slideshow_start_source),
+                    onAction = { vm.startSlideshow(open.grid) },
+                )
+            },
         )
         // Focus the first photo when entering the album.
         val state by open.grid.feed.state.collectAsStateWithLifecycle()
