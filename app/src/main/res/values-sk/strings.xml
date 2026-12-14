@@ -69,7 +69,9 @@
     </plurals>
     <string name="slideshow_mode">Režim</string>
     <string name="slideshow_music">Hudba na pozadí</string>
-    <string name="slideshow_music_needs_key">Vyžaduje kľúč Jamendo</string>
+    <string name="slideshow_music_needs_key">Na zapnutie hudby zadajte nižšie Jamendo ID</string>
+    <string name="jamendo_client_id">Jamendo identifikátor aplikácie</string>
+    <string name="jamendo_client_id_help">Bezplatné ID získate na devportal.jamendo.com. Uloží sa v tomto televízore.</string>
     <string name="slideshow_status">Prezentácia · %d s na fotografiu</string>
     <string name="slideshow_paused">Prezentácia pozastavená</string>
     <string name="music_load_failed">Nepodarilo sa načítať hudbu</string>

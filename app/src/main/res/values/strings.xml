@@ -64,7 +64,9 @@
     </plurals>
     <string name="slideshow_mode">Mode</string>
     <string name="slideshow_music">Background music</string>
-    <string name="slideshow_music_needs_key">Needs a Jamendo key</string>
+    <string name="slideshow_music_needs_key">Add a Jamendo client ID below to enable music</string>
+    <string name="jamendo_client_id">Jamendo client ID</string>
+    <string name="jamendo_client_id_help">Get a free app ID from devportal.jamendo.com. It is saved on this TV.</string>
     <string name="slideshow_status">Slideshow · %d s per photo</string>
     <string name="slideshow_paused">Slideshow paused</string>
     <string name="music_load_failed">Couldn’t load the music</string>

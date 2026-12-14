@@ -1,6 +1,7 @@
 package com.jjmluz.photostv.ui
 
 import android.content.res.Resources
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -62,6 +64,7 @@ private sealed interface Entry {
 
 private const val COLUMNS = 6
 private const val PREFETCH_DELAY_MS = 400L
+private const val LONG_LEFT_PRESS_MS = 450L
 private fun dayLabel(date: LocalDate, today: LocalDate, res: Resources): String = when {
     date == today -> res.getString(R.string.today)
     date == today.minusDays(1) -> res.getString(R.string.yesterday)
@@ -112,6 +115,7 @@ fun MediaGridView(
     var slideshowIndex by remember(grid) { mutableStateOf<Int?>(null) }
     var swallowLongOkRelease by remember(grid) { mutableStateOf(false) }
     var longNavigationKey by remember(grid) { mutableStateOf<Key?>(null) }
+    var leftPressedAt by remember(grid) { mutableLongStateOf(0L) }
     var longNavigationTarget by remember(grid) { mutableIntStateOf(-1) }
     val slideshowFocus = remember { FocusRequester() }
 
@@ -196,6 +200,7 @@ fun MediaGridView(
                 if (!isSupported) return@onPreviewKeyEvent false
 
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
+                    if (key == Key.DirectionLeft) leftPressedAt = SystemClock.uptimeMillis()
                     longNavigationKey = null
                     longNavigationTarget = (grid.gridState.firstVisibleItemIndex - offset).coerceAtLeast(0)
                     return@onPreviewKeyEvent false
@@ -203,13 +208,7 @@ fun MediaGridView(
 
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0) {
                     when (key) {
-                        Key.DirectionLeft -> {
-                            if (longNavigationKey != Key.DirectionLeft) {
-                                longNavigationKey = Key.DirectionLeft
-                                onReturnToTop()
-                            }
-                            true
-                        }
+                        Key.DirectionLeft -> false
                         Key.DirectionUp, Key.DirectionDown -> {
                             longNavigationKey = key
                             val repeat = event.nativeKeyEvent.repeatCount
@@ -236,6 +235,13 @@ fun MediaGridView(
                         }
                         else -> false
                     }
+                } else if (event.type == KeyEventType.KeyUp && key == Key.DirectionLeft) {
+                    val pressedAt = leftPressedAt
+                    leftPressedAt = 0L
+                    if (pressedAt != 0L && SystemClock.uptimeMillis() - pressedAt >= LONG_LEFT_PRESS_MS) {
+                        onReturnToTop()
+                        true
+                    } else false
                 } else if (event.type == KeyEventType.KeyUp && longNavigationKey == key) {
                     longNavigationKey = null
                     true

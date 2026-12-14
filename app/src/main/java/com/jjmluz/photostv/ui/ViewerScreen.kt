@@ -567,6 +567,8 @@ fun ViewerScreen(viewer: Viewer, locationOf: suspend (MediaItem) -> String?, onC
                 canStart = item?.isVideo == false,
                 running = slideshow,
                 musicAvailable = context.app.jamendo.available,
+                jamendoClientId = context.app.jamendo.clientId,
+                onJamendoClientIdChange = context.app.jamendo::setClientId,
                 onStart = {
                     menu = false
                     if (slideshow) {

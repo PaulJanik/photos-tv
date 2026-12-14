@@ -94,7 +94,7 @@ class PhotosTvApp : Application(), SingletonImageLoader.Factory {
 
     val slideshowSettings by lazy { SlideshowSettings(this) }
 
-    val jamendo by lazy { Jamendo(http, BuildConfig.JAMENDO_CLIENT_ID) }
+    val jamendo by lazy { Jamendo(http, this) }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)

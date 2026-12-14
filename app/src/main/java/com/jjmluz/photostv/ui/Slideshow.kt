@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -74,6 +77,8 @@ fun SlideshowMenu(
     canStart: Boolean,
     running: Boolean,
     musicAvailable: Boolean,
+    jamendoClientId: String,
+    onJamendoClientIdChange: (String) -> Unit,
     onStart: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -145,6 +150,18 @@ fun SlideshowMenu(
                 }
                 MenuPage.Music -> {
                     PageTitle(stringResource(R.string.slideshow_music))
+                    var clientId by remember { mutableStateOf(jamendoClientId) }
+                    OutlinedTextField(
+                        value = clientId,
+                        onValueChange = {
+                            clientId = it
+                            onJamendoClientIdChange(it)
+                        },
+                        label = { Text(stringResource(R.string.jamendo_client_id)) },
+                        supportingText = { Text(stringResource(R.string.jamendo_client_id_help)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrect = false),
+                    )
                     val focus = remember { FocusRequester() }
                     SlideshowMusic.entries.forEach { music ->
                         val selected = music == settings.music
