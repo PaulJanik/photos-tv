@@ -5,6 +5,9 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -32,7 +35,7 @@ class Jamendo private constructor(
     /** Test seam: keeps API tests independent of Android's SharedPreferences implementation. */
     internal constructor(http: OkHttpClient, clientId: String) : this(http, null, clientId)
 
-    var clientId: String = prefs?.getString("client_id", initialClientId) ?: initialClientId
+    var clientId: String by mutableStateOf(prefs?.getString("client_id", initialClientId) ?: initialClientId)
         private set
 
     val available get() = clientId.isNotBlank()
