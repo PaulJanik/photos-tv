@@ -9,15 +9,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.YearMonth
-import java.time.ZoneOffset
 
 /**
  * The months that have photos, newest first, for the timeline's month picker.
  *
- * The API has no such summary, so it is built by asking for the single newest item at or before
- * a moment, recording that item's month, and continuing from just before the month started:
- * one small request per month with photos. The result is cached between launches, per account.
+ * Build the index from the same ordinary, paged library feed used by the photo grid.
+ * Date-seek requests are deliberately not used here: Google Photos can return an empty
+ * result for a date seek even while the unfiltered library feed contains photos.
+ * The result is cached between launches, per account.
  */
 class MonthIndex(context: Context, private val api: PhotosApi, private val scope: CoroutineScope) {
 
@@ -34,25 +35,36 @@ class MonthIndex(context: Context, private val api: PhotosApi, private val scope
         _months.value = cached()
         job = scope.launch {
             val cached = _months.value
-            val found = ArrayList<YearMonth>()
-            var before = System.currentTimeMillis() + 2 * 24 * 60 * 60 * 1000L
+            val found = linkedSetOf<YearMonth>()
+            val seenPageTokens = hashSetOf<String>()
+            var pageId: String? = null
+            var pageCount = 0
             try {
                 while (true) {
-                    val item = api.timelineAt(before, pageSize = 1).items.firstOrNull() ?: break
-                    val month = YearMonth.from(item.localDateTime)
-                    found += month
-                    // Until the scan finishes, keep showing cached months it hasn't reached yet.
-                    _months.value = found + cached.filter { it < month }
-                    val monthStart = month.atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
-                    before = monthStart - item.timezoneOffsetMs - 1
+                    val page = api.timeline(pageId)
+                    pageCount++
+                    page.items.forEach { found += YearMonth.from(it.localDateTime) }
+
+                    // Keep the panel populated while the full history is being scanned.
+                    _months.value = (found + cached).distinct().sortedDescending()
+
+                    val next = page.nextPageId ?: break
+                    if (!seenPageTokens.add(next)) {
+                        throw IOException("Timeline month scan stopped: repeated page token")
+                    }
+                    pageId = next
                 }
-                _months.value = found
-                prefs.edit().putString(key, found.joinToString(",")).apply()
-                Log.i("PhotosTV", "Timeline: ${found.size} months with photos")
+
+                val result = found.sortedDescending()
+                _months.value = result
+                prefs.edit().putString(key, result.joinToString(",")).apply()
+                Log.i("PhotosTV", "Timeline: ${result.size} months with photos across $pageCount pages")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("PhotosTV", "Timeline month scan failed", e)
+                Log.w("PhotosTV", "Timeline month scan failed after $pageCount pages (${found.size} months found)", e)
+                // Do not replace a previously useful cache with an incomplete scan.
+                if (found.isNotEmpty()) _months.value = (found + cached).distinct().sortedDescending()
             }
         }
     }
