@@ -56,6 +56,7 @@
     <!-- Slideshow -->
     <string name="slideshow">Prezentácia</string>
     <string name="slideshow_start">Spustiť prezentáciu</string>
+    <string name="slideshow_start_source">Spustiť prezentáciu</string>
     <string name="slideshow_resume">Pokračovať v prezentácii</string>
     <string name="slideshow_from_here">Od tejto fotografie</string>
     <string name="slideshow_pick_photo">Vybrať fotografiu: videá budú vynechané</string>
