@@ -52,7 +52,7 @@ class PersonPage(val person: Person, val grid: MediaGrid) {
     var focusedOnce = false
 }
 
-class YearPage(val year: Int, val grid: MediaGrid)
+class YearPage(val year: Int, val grid: MediaGrid, val title: String = year.toString())
 
 class Viewer(val grid: MediaGrid, val startIndex: Int, val autoStartSlideshow: Boolean = false)
 
@@ -271,6 +271,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }),
         )
         yearPage = YearPage(year, grid)
+        grid.feed.loadMore()
+    }
+
+    /** Opens a month-filtered timeline without disturbing the main library feed. */
+    fun openMonth(month: YearMonth) {
+        val range = MonthRange(month)
+        val grid = MediaGrid(
+            Feed(viewModelScope, MediaItem::key, fetch = { pageId ->
+                val page = api.timelineAtPage(range.upperTimestamp, pageId)
+                val passedLowerBound = page.items.any(range::isBeforeRange)
+                com.jjmluz.photostv.data.Page(
+                    items = page.items.filter(range::contains),
+                    nextPageId = if (passedLowerBound) null else page.nextPageId,
+                )
+            }),
+        )
+        yearPage = YearPage(month.year, grid, month.toString())
         grid.feed.loadMore()
     }
 
