@@ -32,7 +32,7 @@ class Jamendo private constructor(
     /** Test seam: keeps API tests independent of Android's SharedPreferences implementation. */
     internal constructor(http: OkHttpClient, clientId: String) : this(http, null, clientId)
 
-    var clientId: String = prefs?.getString("client_id", initialClientId).orEmpty()
+    var clientId: String = prefs?.getString("client_id", initialClientId) ?: initialClientId
         private set
 
     val available get() = clientId.isNotBlank()
