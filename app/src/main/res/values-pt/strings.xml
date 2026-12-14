@@ -54,6 +54,7 @@
     <!-- Slideshow -->
     <string name="slideshow">Slideshow</string>
     <string name="slideshow_start">Iniciar slideshow</string>
+    <string name="slideshow_start_source">Iniciar slideshow</string>
     <string name="slideshow_resume">Continuar slideshow</string>
     <string name="slideshow_from_here">A partir desta foto</string>
     <string name="slideshow_pick_photo">Escolha uma foto: os vídeos ficam de fora</string>
