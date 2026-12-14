@@ -67,7 +67,7 @@ fun HomeScreen(vm: MainViewModel) {
         val selected = Tabs.indexOfFirst { it.tab == vm.tab }
         val requesters = remember { Tabs.map { FocusRequester() } }
         val scope = rememberCoroutineScope()
-        val returnToTop = { scope.launch { requesters[selected].requestFocusSafely() } }
+        val returnToTop: () -> Unit = { scope.launch { requesters[selected].requestFocusSafely() }; Unit }
         Box(
             Modifier
                 .fillMaxWidth()
