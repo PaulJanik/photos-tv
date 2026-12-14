@@ -193,6 +193,7 @@ private fun PhotosTab(vm: MainViewModel, onReturnToTop: () -> Unit) {
             onOpen = { vm.openViewer(grid, it) },
             onStartSlideshow = { vm.startSlideshow(grid, it) },
             onSignIn = vm::signOut,
+            onReturnToTop = onReturnToTop,
             groupByDay = true,
             modifier = Modifier.padding(end = TimelineRailWidth),
             endPadding = 12.dp,
