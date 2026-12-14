@@ -113,24 +113,11 @@ fun MediaGridView(
     var slideshowIndex by remember(grid) { mutableStateOf<Int?>(null) }
     var swallowLongOkRelease by remember(grid) { mutableStateOf(false) }
     var longNavigationKey by remember(grid) { mutableStateOf<Key?>(null) }
-    var leftKeyHeld by remember(grid) { mutableStateOf(false) }
-    var leftLongTriggered by remember(grid) { mutableStateOf(false) }
     var longNavigationTarget by remember(grid) { mutableIntStateOf(-1) }
     val slideshowFocus = remember { FocusRequester() }
 
     LaunchedEffect(slideshowIndex) {
         if (slideshowIndex != null) slideshowFocus.requestFocusSafely()
-    }
-    // Trigger long-left independently of KeyEvent repeat support on the TV remote.
-    LaunchedEffect(leftKeyHeld) {
-        if (leftKeyHeld) {
-            delay(LONG_LEFT_PRESS_MS)
-            if (leftKeyHeld) {
-                leftLongTriggered = true
-                leftKeyHeld = false
-                onReturnToTop()
-            }
-        }
     }
     if (slideshowIndex != null) {
         Dialog(onDismissRequest = { slideshowIndex = null }) {
@@ -206,14 +193,10 @@ fun MediaGridView(
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
                 val key = event.key
-                val isSupported = key == Key.DirectionUp || key == Key.DirectionDown || key == Key.DirectionLeft
+                val isSupported = key == Key.DirectionUp || key == Key.DirectionDown
                 if (!isSupported) return@onPreviewKeyEvent false
 
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
-                    if (key == Key.DirectionLeft) {
-                        leftKeyHeld = true
-                        leftLongTriggered = false
-                    }
                     longNavigationKey = null
                     longNavigationTarget = (grid.gridState.firstVisibleItemIndex - offset).coerceAtLeast(0)
                     return@onPreviewKeyEvent false
@@ -221,7 +204,6 @@ fun MediaGridView(
 
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount > 0) {
                     when (key) {
-                        Key.DirectionLeft -> leftLongTriggered
                         Key.DirectionUp, Key.DirectionDown -> {
                             longNavigationKey = key
                             val repeat = event.nativeKeyEvent.repeatCount
@@ -248,12 +230,6 @@ fun MediaGridView(
                         }
                         else -> false
                     }
-                } else if (event.type == KeyEventType.KeyUp && key == Key.DirectionLeft) {
-                    leftKeyHeld = false
-                    if (leftLongTriggered) {
-                        leftLongTriggered = false
-                        true
-                    } else false
                 } else if (event.type == KeyEventType.KeyUp && longNavigationKey == key) {
                     longNavigationKey = null
                     true
@@ -303,6 +279,7 @@ fun MediaGridView(
                             swallowLongOkRelease = true
                             slideshowIndex = entry.index
                         }),
+                        onLongLeft = onReturnToTop,
                         modifier = Modifier
                             .aspectRatio(1f)
                             .focusRequester(focus)
