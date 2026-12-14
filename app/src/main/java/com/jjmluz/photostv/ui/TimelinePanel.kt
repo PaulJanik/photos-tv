@@ -68,8 +68,8 @@ private sealed interface PanelRow {
  * Years and months of the library at the right edge of the timeline. Moving right into it opens
  * it on the month on screen; up/down move between months and OK picks one. Moving right again
  * reaches a column of years for bigger jumps: up/down move between years (the months follow),
- * OK jumps to that year's newest month, left returns to its months. Left from the months, or
- * Back from anywhere, closes the panel.
+ * OK opens that year's complete photo grid, left returns to its months. Left from the months,
+ * or Back from anywhere, closes the panel.
  */
 @Composable
 fun TimelinePanel(
