@@ -6,7 +6,7 @@
 
     <!-- For the family's TV games: the TV asks before one can see People. See GameProvider. -->
     <permission
-        android:name="com.jjmluz.photostv.permission.GAMES"
+        android:name="${applicationId}.permission.GAMES"
         android:description="@string/games_permission_description"
         android:label="@string/games_permission_label"
         android:protectionLevel="dangerous" />
@@ -36,8 +36,8 @@
 
         <provider
             android:name=".data.GameProvider"
-            android:authorities="com.jjmluz.photostv.games"
+            android:authorities="${applicationId}.games"
             android:exported="true"
-            android:permission="com.jjmluz.photostv.permission.GAMES" />
+            android:permission="${applicationId}.permission.GAMES" />
     </application>
 </manifest>
