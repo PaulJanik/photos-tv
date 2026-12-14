@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,9 @@ import com.jjmluz.photostv.data.NotSignedInException
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Thumbnail edge in pixels; a bit over the focused tile size on a 1080p UI. */
 const val THUMB_PX = 400
@@ -176,16 +180,42 @@ fun ImageTile(
     url: String?,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    onLongLeft: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     shape: Shape = TileShape,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     var longOkHandled by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var leftPressJob by remember { mutableStateOf<Job?>(null) }
+    var longLeftTriggered by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         modifier = modifier.onPreviewKeyEvent { event ->
-            if (onLongClick == null || !event.key.isGridOk) return@onPreviewKeyEvent false
-            when {
+            if (onLongLeft != null && event.key == Key.DirectionLeft) {
+                when {
+                    event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> {
+                        leftPressJob?.cancel()
+                        longLeftTriggered = false
+                        leftPressJob = scope.launch {
+                            delay(550)
+                            longLeftTriggered = true
+                            onLongLeft()
+                        }
+                        false
+                    }
+                    event.type == KeyEventType.KeyDown && longLeftTriggered -> true
+                    event.type == KeyEventType.KeyUp -> {
+                        leftPressJob?.cancel()
+                        leftPressJob = null
+                        val consumed = longLeftTriggered
+                        longLeftTriggered = false
+                        consumed
+                    }
+                    else -> false
+                }
+            } else if (onLongClick == null || !event.key.isGridOk) return@onPreviewKeyEvent false
+            else when {
                 event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> {
                     longOkHandled = false
                     false
